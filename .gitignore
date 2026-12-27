@@ -18,3 +18,4 @@ safe.har
 review.md
 gate.md
 eval/.loom-fixture-*/
+dist/candidate-*/
