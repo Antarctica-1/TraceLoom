@@ -9,7 +9,7 @@ const {chromium}=require('playwright-core'),path=require('path'),assert=require(
    const session=await ctx.browser().newBrowserCDPSession()
    const {id}=await session.send('Extensions.loadUnpacked',{path:dir})
    await new Promise(r=>setTimeout(r,1200))
-   assert.ok((await session.send('Extensions.getExtensions')).extensions.some(x=>x.id===id&&x.enabled&&x.version==='0.5.0'))
+   assert.ok((await session.send('Extensions.getExtensions')).extensions.some(x=>x.id===id&&x.enabled&&x.version===require('../package.json').version))
  }
  let page=ctx.pages()[0]
  let count=0

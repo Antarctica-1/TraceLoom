@@ -132,7 +132,7 @@ function entry(r,start) {
     cache:{},timings:{send:0,wait:r.ms,receive:0}
   }
 }
-const archive=entries=>({log:{version:'1.2',creator:{name:'TraceLoom',version:'0.5.0'},entries}})
+const archive=entries=>({log:{version:'1.2',creator:{name:'TraceLoom',version:'0.5.1'},entries}})
 export function project(rows) {
   ensure(rows.length,'请至少选择一条请求。')
   const result=archive(rows.map(r=>entry(r,r.start-rows[0].start)))
