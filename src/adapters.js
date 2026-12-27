@@ -115,7 +115,7 @@ export function configure(config={}) {
 }
 
 // Reserve exact candidates first. A new request must not steal a later exact match.
-export function align(rows,before,allowExpansion=true) {
+export function align(rows,before,allowExpansion=false) {
   const groups=new Map(),used=new Set(),matches=new Map()
   for(const [data,side] of [[before,'b'],[rows,'a']])for(const r of data){
     const k=r.method+' '+r.route

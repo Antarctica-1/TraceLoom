@@ -53,7 +53,7 @@ export function contextFor(rows,entries,lookup){
 
 // A projection is safe only when every sibling has the common fields.
 // Missing observations never count as a distinguishing value.
-export function reserveContext(a,b,bind,allowExpansion=true){
+export function reserveContext(a,b,bind,allowExpansion=false){
   if(!a.some(r=>r.context)||!b.some(r=>r.context))return
   const buckets=new Map()
   for(const [list,side] of [[a,'a'],[b,'b']])for(const r of list){
@@ -85,11 +85,10 @@ export function reserveContext(a,b,bind,allowExpansion=true){
       return map
     }
     const prior=unique(right),current=unique(left)
-    // Unkeyed GETs: infer continuity only for a single novel signature
-    // and an otherwise unchanged multiset. Never resolve duplicate keys.
-    const expanded=allowExpansion&&!reliable&&!partial&&mask===7&&
-      left[0].method==='GET'&&prior.size>=2&&left.length===right.length+1&&
-      current.size===prior.size+1&&preservesCounts(left,right)
+    // With an explicit one-addition bound, a single novel signature
+    // consumes that entire budget. Deletions may still have occurred.
+    const eligible=!reliable&&!partial&&mask===7&&
+      left[0].method==='GET'&&prior.size>=2&&singleAddition(left,right)
     for(const [key,r] of current){
       const ref=prior.get(key)
       if(!r||!ref)continue
@@ -97,18 +96,26 @@ export function reserveContext(a,b,bind,allowExpansion=true){
         const other=parts.get(ref)[i]
         return v&&other&&v!==other
       }))continue
-      bind(r,ref,reliable?'上下文一致':expanded?'增量推断':'待复核')
+      if(eligible)r.expansionCandidate=true
+      bind(r,ref,reliable?'上下文一致':allowExpansion&&eligible?'增量推断':'待复核')
     }
   }
 }
 
-function preservesCounts(after,before){
+function singleAddition(after,before){
   const counts=new Map()
-  for(const r of after)counts.set(r.context,(counts.get(r.context)||0)+1)
-  for(const r of before){
-    const n=counts.get(r.context)
-    if(!n)return false
-    counts.set(r.context,n-1)
+  for(const r of before)counts.set(r.context,(counts.get(r.context)||0)+1)
+  let novel=0
+  const retained=new Set()
+  for(const r of after){
+    if(!counts.has(r.context)){
+      if(++novel>1)return false
+      continue
+    }
+    const remaining=counts.get(r.context)
+    if(!remaining)return false
+    counts.set(r.context,remaining-1)
+    retained.add(r.context)
   }
-  return true
+  return novel===1&&retained.size>=2
 }

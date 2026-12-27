@@ -21,7 +21,7 @@ try {
     const s=stats(data.rows)
     writeFileSync(out,cmd==='clean'?JSON.stringify(project(data.rows)):markdown(data.rows),{flag:'wx'})
     console.log(JSON.stringify({...s,contextPairs:data.rows.filter(r=>r.match==='上下文一致').length,repeatedGroups:data.groups.length,missing:data.missing.length,review:data.rows.filter(r=>r.match==='待复核').length,
-      inferred:data.rows.filter(r=>r.match==='路由推断').length,business:data.rows.filter(r=>r.business).length}))
+      inferred:data.rows.filter(r=>r.match==='路由推断').length,expansion:data.rows.filter(r=>r.match==='增量推断').length,business:data.rows.filter(r=>r.business).length}))
     if(cmd==='gate' && (s.errors||s.slow)) process.exitCode=1
   } else {
     console.error('node src/cli.js clean|report|gate current.har output [baseline.har] [--config project.json]\nnode src/cli.js verify clean.har')

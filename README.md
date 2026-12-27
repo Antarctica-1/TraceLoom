@@ -2,13 +2,15 @@
 
 [两分钟试用](docs/try.md) · [English](docs/en.md) · [维护计划](docs/roadmap.md) · [反馈问题](https://github.com/Antarctica-1/TraceLoom/issues/new/choose)
 
-开发版 **0.5.2** 支持[增量推断与严格模式](docs/coverage.md)和[部分调用栈缺失时的匹配](docs/partial.md)。[下载源码 ZIP](https://github.com/Antarctica-1/TraceLoom/archive/refs/heads/main.zip)，解压后打开 TraceLoom.html，或在根目录运行 `npm run demo` 查看可执行示例。下方扩展下载仍是 0.5.0。
+开发版 **0.5.3** 支持[增量推断与严格模式](docs/coverage.md)和[部分调用栈缺失时的匹配](docs/partial.md)。[下载源码 ZIP](https://github.com/Antarctica-1/TraceLoom/archive/refs/heads/main.zip)，解压后打开 TraceLoom.html，或在根目录运行 `npm run demo` 查看可执行示例。下方扩展下载仍是 0.5.0。
 
 把两次浏览器操作的 HAR 日志对齐，找出失败请求与耗时回退，再生成适合人工复核的最小故障记录。适用于开发者提 issue、客服向研发交接、学生向助教或 AI 咨询。无需账号、服务器或模型密钥。
 
 [隐私政策](PRIVACY.md) · [贡献指南](CONTRIBUTING.md) · [版本说明](CHANGELOG.md) · [发布检查](docs/release.md)
 
 [下载扩展 ZIP](https://github.com/Antarctica-1/TraceLoom/raw/refs/heads/main/dist/TraceLoom-0.5.0-extension.zip) · [上下文配对实测](docs/context.md) · [查看源码](src/)
+
+**开发版试用**　选择「增量演示」，严格模式保留 3 个候选。示例只增加了一步，可以点击确认按钮，再筛选「增量推断」核对 3 条结果。真实记录不确定是否有多次新增或替换时，请保留严格模式。
 
 点击「乱序演示」，查看基线第 9 条如何配对到故障第 6 条。录制时，在执行每个操作前点击步骤标记，两次录制按同一顺序操作。无法可靠区分的轮询仍需人工复核。
 

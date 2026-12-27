@@ -22,14 +22,14 @@ dialog{width:min(960px,94%)}#body{font-size:14px}
 <div>在两次录制中按相同顺序标记每步，再操作网页。仅本地处理地址、请求正文与可用的发起信息。快照包含网络面板已有记录。采集不读取响应正文，GraphQL 业务错误请导入含正文的 HAR。录制基线独立于下方文件。</div></section>
 
 <div class="flex title"><div><small>NETWORK DIAGNOSTICS　 /　 0.5</small><h1>网络故障工作台</h1><div id="source"></div></div>
-<div class="actions"><button id="config">导入项目配置</button><button id="demo">基础演示</button><button id="ctxDemo">乱序演示</button><button id="baseline">添加基线</button><button id="current" class="primary">＋ 导入故障 HAR</button></div></div>
+<div class="actions"><button id="config">导入项目配置</button><button id="demo">基础演示</button><button id="ctxDemo">乱序演示</button><button id="growthDemo">增量演示</button><button id="baseline">添加基线</button><button id="current" class="primary">＋ 导入故障 HAR</button></div></div>
 <input hidden type="file" accept=".har,.json" id="file">
 <div role="alert" id="alert"></div>
 <div id="empty" hidden>将故障 HAR 拖入此处，或点击上方导入。单份最大 32 MiB。</div>
 <section id="board">
 <div class="stats" id="stats"></div>
 <div id="quality"></div><div id="findings"></div>
-<button id="strict" hidden>切换严格模式并重算（重置选择和人工确认）</button>
+<button id="strict" hidden>增量推断</button>
 <details id="repeat" hidden><summary id="groupCount"></summary><pre id="groupStats"></pre></details>
 <div class="workspace">
 <article>

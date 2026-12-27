@@ -4,7 +4,7 @@
     "rng": 81073,
     "strict": 2420,
     "eligible": 3050,
-    "correct": 2650,
+    "correct": 2835,
     "wrong": 0
   },
   {
@@ -12,7 +12,7 @@
     "rng": 113,
     "strict": 2396,
     "eligible": 3071,
-    "correct": 2600,
+    "correct": 2789,
     "wrong": 0
   },
   {
@@ -20,7 +20,7 @@
     "rng": 407,
     "strict": 2465,
     "eligible": 3127,
-    "correct": 2695,
+    "correct": 2899,
     "wrong": 0
   },
   {
@@ -28,7 +28,7 @@
     "rng": 5678,
     "strict": 2491,
     "eligible": 3202,
-    "correct": 2762,
+    "correct": 2928,
     "wrong": 0
   },
   {
@@ -36,7 +36,7 @@
     "rng": 3333,
     "strict": 2524,
     "eligible": 3127,
-    "correct": 2691,
+    "correct": 2922,
     "wrong": 0
   },
   {
@@ -44,7 +44,7 @@
     "rng": 2053,
     "strict": 2577,
     "eligible": 3206,
-    "correct": 2794,
+    "correct": 2998,
     "wrong": 0
   }
 ]
