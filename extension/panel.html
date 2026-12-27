@@ -1,19 +1,181 @@
 <!doctype html><html lang="zh-CN"><meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TraceLoom · 网络故障工作台</title><style>*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#172d3b;font:14px/1.55 "Segoe UI","Microsoft YaHei",sans-serif}header{background:#102d39;color:white}.inner,main{width:min(1320px,94%);margin:auto}.inner,.flex,.actions,.filter,.tools,#filters,.logo{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.inner{min-height:64px}.logo{font-size:22px;letter-spacing:-.6px;margin-right:auto}svg,.badge{color:#7ae3cb}.badge,small,footer{font-size:12px}button,input{font:inherit;border:1px solid #cdd7da;border-radius:7px;background:white;padding:8px 14px;color:inherit}button{cursor:pointer;font-weight:600}button:hover,button.on{background:#e4f4ef;color:#076455}button:disabled{opacity:.4;cursor:default}header button,.tools button,#filters button,footer button{background:none;border:none;padding:6px 9px;font-size:13px}button.primary{background:#007563;color:white;border-color:#007563}button.primary:hover{background:#005748}.flex,.filter{justify-content:space-between}.title{margin:26px 0 20px}small{font-weight:700;letter-spacing:1.4px;color:#08695d}h1{font-size:30px;letter-spacing:-1px;margin:1px 0}#source,p,footer,.tools,#more,#absent{color:#536774}#alert:not(:empty){background:#fff1dc;color:#874014;padding:12px;margin-bottom:12px}#empty{padding:12vh 20px;border:2px dashed #99b6b1;text-align:center}.stats,article,aside,dialog{background:white;border:1px solid #dce2e6;border-radius:12px;overflow:hidden}.stats{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:18px;padding:18px 0}.stats>div{padding:0 24px;border-right:1px solid #e3e8ec;color:#516775}.stats strong{display:block;font:600 30px/1.25 Consolas,monospace;color:#102e39}.stats .bad strong,.bad{color:#b63824}.stats .slow strong,.slow{color:#975600}.workspace{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}.filter{padding:14px 16px 4px}.filter input{width:186px;font-size:13px}.tools{padding:6px 12px 10px;gap:0}.scroll{overflow:auto;max-height:535px}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font:14px Consolas,monospace}th,td{padding:11px 10px;border-bottom:1px solid #edf0f3}th{background:#eef3f5;position:sticky;top:0;z-index:1;font:600 13px "Microsoft YaHei",sans-serif;color:#415866}td:first-child,th:first-child{padding-left:18px}tbody tr{cursor:pointer}tbody tr:hover,tr.active{background:#e8f6f3}tr.active{box-shadow:inset 3px 0 #008472}td:nth-child(5){width:36%;min-width:130px;background-image:linear-gradient(90deg,#dce6e788 1px,transparent 1px);background-size:25% 100%}td:nth-child(5) i{display:block;height:10px;border-radius:2px;background:#249988}tr.error i{background:#d55b43}tr.late i{background:#db972c}input{accent-color:#007563}td button{border:none;background:none;padding:0;font:inherit}#more{padding:10px 18px;font-size:13px}.detail,.share{padding:20px}.detail{background:#153946;color:#fff}.detail small{color:#91dfce}h2{font-size:18px;margin:0 0 10px}.detail h2{font:600 20px Consolas,monospace;margin:12px 0}.detail p{color:#d1e4eb;overflow-wrap:anywhere}.detail button{padding:5px 10px;font-size:13px;color:#153946}.share button{display:block;width:100%;margin-top:8px}.share p{font-size:13px}.line{display:flex;justify-content:space-between;margin:6px 0}.line b{font-family:Consolas,monospace}details,footer{margin:18px 0}summary{cursor:pointer}dialog{width:min(740px,94%);padding:24px;color:inherit}dialog::backdrop{background:#071e30aa}pre{max-height:58vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8}.close{float:right}#absent{max-height:180px}
-@media(max-width:980px){.workspace{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr}}
-@media(max-width:620px){.inner{gap:2px}.logo{font-size:18px}.badge{display:none}.stats{grid-template-columns:1fr 1fr;gap:14px}.stats>div{padding:0 14px}.stats strong{font-size:24px}.actions{gap:5px}.actions button{padding:8px;font-size:13px}.filter input{width:100%}.tools button,#filters button{padding:5px}aside{display:block}.scroll{max-height:345px}.title{margin-top:14px}h1{font-size:26px}#filters{gap:4px}td:first-child,th:first-child{padding-left:8px}td,th{padding:9px 6px}}
-#findings:not(:empty){margin:-4px 0 15px;padding:10px 16px;border-left:3px solid #007563;background:#e1f1ee;color:#124f49;font-weight:600}
-#filters .on{background:#dff3ed}
-@media(max-width:520px){td:nth-child(5),th:nth-child(5){display:none}table{font-size:13px}td,th{padding:9px 3px}}
-@media(max-width:355px){td:nth-child(3),th:nth-child(3){display:none}}
+<title>TraceLoom 0.6.0 · 网络故障工作台</title><style>:root{
+ --ink:#202936;--muted:#536375;--rule:#ccd3dc;--soft:#f3f5f8;--blue:#145db4;
+ --ui:"Segoe UI Variable Text","Segoe UI","Noto Sans SC","Microsoft YaHei UI",sans-serif;
+ --bar:#4285cd;--fail:#c53f37;--warn:#cf8115;--mono:"Cascadia Mono",Consolas,"Noto Sans SC","Microsoft YaHei UI",monospace;
+ font:14px/1.5 var(--ui);color:var(--ink);
+ font-variant-numeric:tabular-nums
+}
+*{box-sizing:border-box}
+body,h1,h2,h3,p{margin:0}
+body{background:var(--soft)}
+[hidden],:is(#quality,#findings,#alert):empty{display:none}
+button,input,select{color:inherit;font:inherit;accent-color:var(--blue)}
+button,select,#search{background:white;border:1px solid #b7c1cd;border-radius:3px;padding:4px 10px}
+button,summary,select,[type=checkbox]{cursor:pointer}
+button:hover:not(:disabled),summary:hover{background:#e3ecf8;color:#104f9b}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid #438dfa;outline-offset:-2px}
+.primary{color:white;background:var(--blue);border-color:var(--blue)}
+button.primary:hover:not(:disabled){background:#104887;color:white}
+button svg{width:16px;height:16px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;margin-right:6px}
+header,.logo,.actions,.examples,.summary,.stats,.filter,#filters,.tools,footer{display:flex;align-items:center;flex-wrap:wrap}
+header{background:#23344a;color:white;padding:0 16px;min-height:42px;gap:16px}
+.logo{font:600 20px Bahnschrift,"Segoe UI",sans-serif;letter-spacing:.2px;gap:8px}
+.logo svg{color:#88c6ff}
+h1{font-size:14px;font-weight:500;letter-spacing:.09em;border-left:1px solid #68768a;padding-left:16px;color:#e0e7ef}
+.badge{margin-left:auto;color:#d0deec;font-size:12px}
+.badge:before{content:"";display:inline-block;background:#79d3b3;border-radius:50%;width:7px;height:7px;margin-right:7px}
+.actions{gap:4px;padding:7px 12px;background:var(--soft);border-bottom:1px solid var(--rule)}
+nav button:not(.primary),#help,#filters button,.tools button,td button,footer button{background:transparent;border-color:transparent}
+.examples{margin-left:8px;padding-left:12px;border-left:1px solid var(--rule)}
+#reset,.stats,#search{margin-left:auto}
+.summary{font-size:13px;padding:8px 16px;background:white;color:var(--muted);gap:8px;border-bottom:1px solid var(--rule)}
+.stats{gap:6px 20px}
+.stats strong{margin-left:7px;color:var(--ink);font:600 17px Bahnschrift,var(--ui);vertical-align:-1px}
+.bad strong,.bad,#alert{color:#af2923}
+.slow strong,.slow{color:#935100}
+#findings,#alert,#strict{padding:7px 16px}
+#findings{background:#fff7e4;color:#583e10;border-bottom:1px solid #eadbb9}
+#strict{margin:6px 12px;border-color:#91aeca;color:#104f9b}
+details,footer{color:var(--muted);background:var(--soft);border-bottom:1px solid var(--rule)}
+summary{padding:5px 16px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) clamp(308px,25vw,400px);background:white;border-bottom:1px solid var(--rule)}
+article,aside{min-width:0}
+.filter,.tools{gap:4px;padding:4px 10px;border-bottom:1px solid var(--rule)}
+#filters button{padding:6px 9px;border-radius:0;border-bottom:2px solid transparent}
+#filters .on{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
+#search{max-width:100%;width:190px;padding:3px 8px}
+.tools{color:var(--muted);font-size:12px}
+.tools button,footer button{color:var(--blue);padding:2px 6px}
+.spacer{flex:1}
+.legend{margin:0 5px}
+.legend:before{content:"";display:inline-block;width:14px;height:5px;background:#a4b0c0;vertical-align:3px;margin-right:5px}
+.now:before{background:var(--bar)}
+.late:before{background:var(--warn)}
+.error:before{background:var(--fail)}
+.scroll{overflow:auto;max-height:max(380px,calc(100vh - 340px))}
+table{width:100%;border-spacing:0;text-align:left;white-space:nowrap;font:14px/1.45 var(--mono)}
+th,td{padding:0 9px;height:30px;border-bottom:1px solid #e7ebf0}
+th{font:500 13px var(--ui);position:sticky;top:0;z-index:1;background:#eef1f5;border-right:1px solid #d8dfe8;color:#46566c;border-bottom-color:var(--rule)}
+td:first-child,th:first-child{text-align:center}
+td:nth-last-child(-n+2),th:nth-last-child(-n+2){text-align:right}
+td button{padding:2px 0;color:#124f91}
+td input{margin:0;vertical-align:middle}
+tbody tr{cursor:pointer}
+tr:nth-child(even){background:#f8f9fb}
+tbody tr:hover{background:#edf4fc}
+tbody tr.active{background:#d9eaff}
+.active td:first-child{box-shadow:inset 3px 0 var(--blue)}
+td:nth-child(5),th:nth-child(5){width:52%;min-width:224px;padding:0}
+td:nth-child(5){position:relative;overflow:hidden;background-image:linear-gradient(90deg,#cad3df99 1px,transparent 1px);background-size:25% 100%}
+#scale{display:grid;grid-template-columns:repeat(4,1fr) 0;font:12px var(--mono)}
+#scale span{text-align:center;transform:translateX(-50%);width:max-content}
+#scale span:first-child{transform:translateX(4px)}
+#scale span:last-child{transform:translateX(calc(-100% - 4px))}
+#findings,details,aside button{font-size:13px}
+#filters button{font-weight:500}
+@media(max-width:1220px){.filter,.actions,aside,footer{font-size:13px}}
+td i,td em{position:absolute;left:var(--offset);height:7px;top:12px;background:var(--bar);min-width:2px}
+td em{height:4px;top:7px;background:#a4b0c0}
+td em+i{top:14px}
+.error i{background:var(--fail)}
+.late i{background:var(--warn)}
+#more,#quality{padding:6px 14px;border-top:1px solid #e4e9ef;font-size:12px;color:var(--muted)}
+#quality{background:#f5f8fc}
+aside{border-left:1px solid #bfc9d6}
+.detail,.share{padding:0 16px 14px}
+h3{background:#eef1f5;font-weight:600;letter-spacing:.05em;font-size:14px;margin:0 -16px 11px;padding:7px 16px;border-bottom:1px solid var(--rule)}
+#ordinal{float:right;color:var(--muted);font-family:var(--mono)}
+h2{font:600 16px/1.6 var(--mono);margin:6px 0}
+.share h3{border-top:1px solid var(--rule)}
+.line{display:flex;justify-content:space-between;color:var(--muted);gap:6px;padding:2px 0}
+.line b{font:500 14px/1.45 var(--ui);color:var(--ink);text-align:right}
+aside p{color:var(--muted);font-size:12px;margin:8px 0;overflow-wrap:anywhere}
+.detail p{border-top:1px solid #e0e5ed;padding-top:8px;color:#364960}
+.share button+button{margin-left:6px}
+aside button{padding:4px 8px;margin-top:4px}
+footer{padding:6px 12px;font-size:12px}
+#empty{padding:14vh 16px;text-align:center;background:white;color:var(--muted)}
+dialog{width:min(920px,94%);padding:22px;color:inherit;border:1px solid var(--rule);border-radius:5px}
+dialog::backdrop{background:#12203870}
+pre{max-height:58vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;margin:12px 16px}
+#body{font-size:14px;margin:16px 0}
+.close{float:right}
+.recorder{font-size:12px;background:#eef5ff;color:#354d6d;border-bottom:1px solid var(--rule)}
+.recorder .actions{background:transparent;border:0;gap:7px}
+.recorder>div+div{padding:0 12px 7px}
+@media(max-width:1080px){
+ .workspace{grid-template-columns:1fr}
+ aside{display:grid;grid-template-columns:1fr 1fr;border:0;border-top:1px solid var(--rule)}
+ .share{border-left:1px solid var(--rule)}.share h3{border-top:0}
+ .stats{margin-left:0}
+}
+@media(max-width:760px){
+ h1,.badge{display:none}#help{margin-left:auto}
+ header,.actions,.summary,.tools,.filter{padding-inline:8px}
+ .examples{margin:0;padding:0;border:0;order:2}
+ #reset{order:3}
+ nav.actions:before{content:"";order:1;flex-basis:100%}
+ .actions{row-gap:0}
+ .actions button,#filters button{padding:5px}
+ .tools .spacer{flex-basis:100%}
+ #search{width:100%}
+ aside{display:block}.share{border:none}.share h3{border-top:1px solid var(--rule)}
+ .scroll{max-height:360px}
+ th,td{padding:0 4px}
+ table{font-size:13px}
+ .stats{gap:4px 12px;font-size:12px}.stats strong{font-size:13px;margin-left:4px}
+}
+@media(max-width:570px){
+ th:nth-child(5),td:nth-child(5),.legend,.tools .spacer{display:none}
+ .tools button{padding:3px}
+}
+@media(max-width:365px){td:nth-child(3),th:nth-child(3){display:none}table{font-size:12px}}
 
-.recorder{margin-top:14px;background:#e2f2ef;padding:16px;border-left:4px solid #06715e}.recorder .actions{margin-bottom:8px}select{font:inherit;color:inherit;border:1px solid #8caeab;padding:8px;border-radius:6px}#quality:not(:empty){margin:0 0 16px;color:#37576b}.filter{gap:4px}#filters{gap:2px}.actions{gap:6px}
+header small{color:#c3d6ec;margin-left:-10px}
+#lang{color:white;background:transparent;border:1px solid #778ba4;padding:1px 8px}
+#mask{background:#edf4ff;color:#104d98;border-color:#89acdc;font-weight:600}
+#mask[aria-pressed=true]{color:white;background:#196751;border-color:#196751}
+#guide{font-size:12px;color:var(--muted);padding:6px 14px}
+#findings{max-height:60px;overflow:auto;font-size:12px}
+#map{color:#8b4317;background:none;border:0;padding-inline:0;font-size:12px}
+.share label{font-size:12px;color:var(--muted)}
+.share input{vertical-align:-2px;margin-left:0}
+#resource{padding:2px 4px;max-width:132px}
+th button{font:inherit;background:none;border:none;padding:0}
+th button:after{content:" ↕";color:#617388}
+[aria-sort=ascending] button:after{content:" ↑";color:var(--blue)}
+[aria-sort=descending] button:after{content:" ↓";color:var(--blue)}
+td button{display:block;text-align:left;max-width:clamp(130px,17vw,320px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+td:nth-child(5),th:nth-child(5){width:48%}
+[lang=en] .actions,[lang=en] .summary,[lang=en] .filter{font-size:13px}
+[lang=en] #filters button{padding-inline:6px}
+[lang=en] .stats{gap:10px}
+[lang=en] #search{width:156px}
+[lang=en] .tools button{padding-inline:3px}
+[lang=en] .line{font-size:13px}
+[lang=en] aside button{font-size:12px}
+#body{font:13px/1.6 var(--mono)}
+@media(max-width:1120px){.examples{margin-left:0;padding-left:2px}.actions button{padding-inline:6px}}
+@media(max-width:760px){
+ header{gap:8px}header small{display:none}
+ .examples{width:100%}#reset{order:0}
+ #search,[lang=en] #search{width:100%}
+ .actions{font-size:12px}.actions button{padding:4px}
+ td button{max-width:100px}
+}
 
-dialog{width:min(960px,94%)}#body{font-size:14px}
+#body{max-height:56vh}
+[lang=en] h1{letter-spacing:.01em}
+@media(min-width:1081px){.share p{margin:5px 0}#guide{padding:4px 14px}}
 </style>
-<header><div class="inner"><b class="logo"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3"><path d="M1 8h12l7 16h11M1 16h8m14 0h8M1 24h12l7-16h11"/></svg>TraceLoom</b><span class="badge">●　离线运行</span><button id="help">使用说明</button><button id="reset">清空</button></div></header>
+<header>
+<b class="logo"><svg width="25" height="25" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3"><path d="M1 8h12l7 16h11M1 16h8m14 0h8M1 24h12l7-16h11"/></svg>TraceLoom</b><small>0.6.0</small>
+<h1>网络故障工作台</h1><span class="badge">本地离线</span><button id="lang">中文</button><button id="help">使用说明</button>
+</header>
 <main>
 <section class="recorder"><div class="actions">
 <strong>DevTools 采集</strong><select id="role" aria-label="录制目标"><option value="base">正常基线</option><option value="current">故障日志</option></select>
@@ -21,32 +183,35 @@ dialog{width:min(960px,94%)}#body{font-size:14px}
 <span role="status" id="recordInfo">等待手动录制</span></div>
 <div>在两次录制中按相同顺序标记每步，再操作网页。仅本地处理地址、请求正文与可用的发起信息。快照包含网络面板已有记录。采集不读取响应正文，GraphQL 业务错误请导入含正文的 HAR。录制基线独立于下方文件。</div></section>
 
-<div class="flex title"><div><small>NETWORK DIAGNOSTICS　 /　 0.5</small><h1>网络故障工作台</h1><div id="source"></div></div>
-<div class="actions"><button id="config">导入项目配置</button><button id="demo">基础演示</button><button id="ctxDemo">乱序演示</button><button id="growthDemo">增量演示</button><button id="baseline">添加基线</button><button id="current" class="primary">＋ 导入故障 HAR</button></div></div>
+<nav class="actions" aria-label="文件与演示">
+<button id="current" class="primary">导入故障 HAR</button><button id="baseline">添加基线</button><button id="config">导入项目配置</button>
+<div class="examples"><button id="demo">会话失效与重试</button><button id="ctxDemo">请求乱序</button><button id="growthDemo">步骤增加</button><button id="gqlDemo">GraphQL 200 暗错</button></div>
+<button id="reset">清空</button>
+</nav>
+<div class="summary"><button id="mask" aria-pressed="false">脱敏预览</button><div id="source"></div><div class="stats" id="stats"></div></div>
 <input hidden type="file" accept=".har,.json" id="file">
 <div role="alert" id="alert"></div>
 <div id="empty" hidden>将故障 HAR 拖入此处，或点击上方导入。单份最大 32 MiB。</div>
 <section id="board">
-<div class="stats" id="stats"></div>
-<div id="quality"></div><div id="findings"></div>
+<div id="findings"></div>
 <button id="strict" hidden>增量推断</button>
 <details id="repeat" hidden><summary id="groupCount"></summary><pre id="groupStats"></pre></details>
 <div class="workspace">
 <article>
-<div class="filter"><div id="filters"></div><input id="search" placeholder="搜索编号、状态、方法" aria-label="搜索请求"></div>
-<div class="tools"><button id="select">全选筛选结果</button><button id="exclude">排除筛选结果</button><button id="focus">只选异常及前后各一条</button></div>
-<div class="scroll"><table><thead><tr><th>选</th><th>服务 / 路由</th><th>方法</th><th>状态</th><th>请求瀑布</th><th>耗时</th></tr></thead><tbody id="rows"></tbody></table></div>
-<div id="more"></div>
+<div class="filter"><div id="filters"></div><input id="search" type="search" autocomplete="off" spellcheck="false" placeholder="搜索路径、编号或状态" aria-label="搜索请求"></div>
+<div class="tools"><select id="resource" aria-label="资源类型"><option value="">所有资源</option><option value="API">API / XHR / Fetch</option><option value="hide">隐藏静态资源</option></select><span class="legend">基线时长</span><span class="legend now">当前</span><span class="legend late">变慢</span><span class="legend error">失败</span><div class="spacer"></div><button id="select">全选筛选结果</button><button id="exclude">排除筛选结果</button><button id="focus" title="只选异常及前后各一条">只选异常及相邻请求</button></div>
+<div class="scroll"><table><thead><tr><th>选</th><th id="routeTitle">本机路径</th><th>方法</th><th><button data-sort="status">状态</button></th><th><div id="scale"></div></th><th><button data-sort="delta">耗时变化</button></th><th><button data-sort="ms">耗时</button></th></tr></thead><tbody id="rows"></tbody></table></div>
+<div id="more"></div><div id="quality"></div><div id="guide"></div>
 </article>
 <aside>
-<div class="detail"><small>REQUEST　/　请求详情</small><div id="detail"></div></div>
-<div class="share"><h2>分享前检查</h2><div id="audit"></div>
-<p>原地址、正文和扩展字段不导出。时序和行为模式仍可能暴露业务信息。</p>
-<button id="preview">预览故障摘要</button><button id="download" class="primary">导出脱敏 HAR ↓</button></div>
+<div class="detail"><h3>请求详情 <span id="ordinal"></span></h3><div id="detail"></div></div>
+<div class="share"><h3>分享前检查</h3><div id="audit"></div>
+<p>分享文件不含原始路径、头部和正文。时序与行为仍可能识别业务。</p>
+<label><input id="extra" type="checkbox">附分段耗时和响应大小档位</label><br><button id="preview">预览 AI 摘要</button><button id="download" class="primary">导出脱敏 HAR</button><br><button id="map">保存本机路径对照表 · 勿分享</button></div>
 </aside></div>
 <details><summary id="missing"></summary><pre id="absent"></pre></details>
 </section>
 <footer>TraceLoom　 /　数据仅在当前页面处理　 ·　 <button id="check">验证已导出的 HAR</button></footer>
 </main>
-<dialog id="modal"><form method="dialog"><button class="close">关闭 ×</button></form><h2 id="subject"></h2><pre id="body"></pre><button class="primary" id="save">下载 Markdown ↓</button></dialog>
+<dialog id="modal" aria-labelledby="subject"><form method="dialog"><button class="close">关闭 ×</button></form><h2 id="subject"></h2><pre id="body"></pre><button id="copy">复制 AI 摘要</button> <button class="primary" id="save">下载 Markdown ↓</button></dialog>
 <script src="panel.js"></script></html>

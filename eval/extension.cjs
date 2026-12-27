@@ -76,7 +76,7 @@ const {chromium}=require('playwright-core'),path=require('path'),assert=require(
  }
  assert.match(await panel("document.getElementById('detail').textContent"),/200 → 503/)
  await press('snapshot');await pause(500)
- assert.match(await info(),/已导入/)
+ assert.match(await info(),/Imported|已导入/)
  await press('reset')
  for(const role of ['base','current']){
    await panel("document.getElementById('role').value='"+role+"'")

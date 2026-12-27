@@ -1,5 +1,11 @@
 # 版本记录
 
+## 0.6.0
+
+- Search local paths, mask for screenshots, filter resources and compare aligned durations.
+- Copy bilingual reports, inspect all incident groups and opt into rounded phase and size details.
+- Add OpenAPI server prefixes, Swagger base paths, Playwright markers and secret canary tests.
+
 ## 0.5.3 · 开发版
 
 - 增加单次新增调用的上下文推断，默认保持严格模式，确认条件后可手动启用增量推断。
