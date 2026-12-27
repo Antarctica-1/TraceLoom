@@ -1,0 +1,36 @@
+<!doctype html><html lang="zh-CN"><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TraceLoom · 网络故障工作台</title><style>/*css*/</style>
+<header><div class="inner"><b class="logo"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3"><path d="M1 8h12l7 16h11M1 16h8m14 0h8M1 24h12l7-16h11"/></svg>TraceLoom</b><span class="badge">●　离线运行</span><button id="help">使用说明</button><button id="reset">清空</button></div></header>
+<main>
+<!--recorder-->
+<div class="flex title"><div><small>NETWORK DIAGNOSTICS　 /　 0.5</small><h1>网络故障工作台</h1><div id="source"></div></div>
+<div class="actions"><button id="config">导入项目配置</button><button id="demo">基础演示</button><button id="ctxDemo">乱序演示</button><button id="baseline">添加基线</button><button id="current" class="primary">＋ 导入故障 HAR</button></div></div>
+<input hidden type="file" accept=".har,.json" id="file">
+<div role="alert" id="alert"></div>
+<div id="empty" hidden>将故障 HAR 拖入此处，或点击上方导入。单份最大 32 MiB。</div>
+<section id="board">
+<div class="stats" id="stats"></div>
+<div id="quality"></div><div id="findings"></div>
+<details id="repeat" hidden><summary id="groupCount"></summary><pre id="groupStats"></pre></details>
+<div class="workspace">
+<article>
+<div class="filter"><div id="filters"></div><input id="search" placeholder="搜索编号、状态、方法" aria-label="搜索请求"></div>
+<div class="tools"><button id="select">全选筛选结果</button><button id="exclude">排除筛选结果</button><button id="focus">只选异常及前后各一条</button></div>
+<div class="scroll"><table><thead><tr><th>选</th><th>服务 / 路由</th><th>方法</th><th>状态</th><th>请求瀑布</th><th>耗时</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div id="more"></div>
+</article>
+<aside>
+<div class="detail"><small>REQUEST　/　请求详情</small><div id="detail"></div></div>
+<div class="share"><h2>分享前检查</h2><div id="audit"></div>
+<p>原地址、正文和扩展字段不导出。时序和行为模式仍可能暴露业务信息。</p>
+<button id="preview">预览故障摘要</button><button id="download" class="primary">导出脱敏 HAR ↓</button></div>
+</aside></div>
+<details><summary id="missing"></summary><pre id="absent"></pre></details>
+</section>
+<footer>TraceLoom　 /　数据仅在当前页面处理　 ·　 <button id="check">验证已导出的 HAR</button></footer>
+</main>
+<dialog id="modal"><form method="dialog"><button class="close">关闭 ×</button></form><h2 id="subject"></h2><pre id="body"></pre><button class="primary" id="save">下载 Markdown ↓</button></dialog>
+<script>'use strict';
+/*js*/</script></html>

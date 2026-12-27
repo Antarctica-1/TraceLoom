@@ -1,0 +1,10 @@
+{
+  "browser": "154.0.8037.58",
+  "jsonServer": "0.17.4",
+  "graphql": "16.11.0",
+  "requestsChecked": 6,
+  "correctMatches": 6,
+  "httpRegressions": 1,
+  "graphqlErrorsWithHttp200": 1,
+  "markerResiduals": 0
+}

@@ -1,0 +1,54 @@
+{
+  "baseline": {
+    "automatic": 1476,
+    "automaticCorrect": 1476,
+    "cases": 120,
+    "eligible": 3050,
+    "unmatched": 192,
+    "classes": {
+      "待复核": {
+        "pairs": 1622,
+        "correct": 324
+      },
+      "特征一致": {
+        "pairs": 848,
+        "correct": 848
+      },
+      "路由推断": {
+        "pairs": 628,
+        "correct": 628
+      }
+    },
+    "correct": 1800,
+    "pairs": 3098,
+    "automaticPrecision": 1,
+    "automaticRecall": 0.4839344262295082,
+    "withoutContextCollisions": 953
+  },
+  "current": {
+    "automatic": 2097,
+    "automaticCorrect": 2097,
+    "cases": 120,
+    "eligible": 3050,
+    "unmatched": 192,
+    "classes": {
+      "特征一致": {
+        "pairs": 1469,
+        "correct": 1469
+      },
+      "待复核": {
+        "pairs": 1001,
+        "correct": 242
+      },
+      "路由推断": {
+        "pairs": 628,
+        "correct": 628
+      }
+    },
+    "correct": 2339,
+    "pairs": 3098,
+    "automaticPrecision": 1,
+    "automaticRecall": 0.6875409836065574,
+    "withoutContextCollisions": 953
+  }
+}

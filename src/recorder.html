@@ -1,0 +1,5 @@
+<section class="recorder"><div class="actions">
+<strong>DevTools 采集</strong><select id="role" aria-label="录制目标"><option value="base">正常基线</option><option value="current">故障日志</option></select>
+<button class="primary" id="rec">开始录制</button><button id="step" disabled>标记第 1 步</button><button id="snapshot">读取 Network 快照</button><button id="discard">取消并丢弃暂存</button>
+<span role="status" id="recordInfo">等待手动录制</span></div>
+<div>在两次录制中按相同顺序标记每步，再操作网页。仅本地处理地址、请求正文与可用的发起信息。快照包含网络面板已有记录。采集不读取响应正文，GraphQL 业务错误请导入含正文的 HAR。录制基线独立于下方文件。</div></section>
