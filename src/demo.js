@@ -16,6 +16,17 @@ export function demo(base=false) {
   }))}}
 }
 
+export function growthDemo(base=false){
+  const steps=base?['catalog','cart','review']:['cart','delivery','review','catalog']
+  return {log:{entries:steps.map((step,i)=>({
+    startedDateTime:new Date(1760000000000+i*500).toISOString(),
+    request:{method:'GET',url:'https://fixture.invalid/state'},
+    response:{status:!base&&step==='cart'?503:200},time:!base&&step==='cart'?950:100,
+    _traceloomOperation:step,
+    _initiator:{stack:{callFrames:[{url:'https://fixture.invalid/app.js',functionName:'loadState'}]}}
+  }))}}
+}
+
 export function contextDemo(base=false){
   const log=demo(base).log
   const rows=log.entries

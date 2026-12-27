@@ -1,0 +1,50 @@
+[
+  {
+    "seed": 99173,
+    "rng": 81073,
+    "strict": 2420,
+    "eligible": 3050,
+    "correct": 2835,
+    "wrong": 0
+  },
+  {
+    "seed": 37,
+    "rng": 113,
+    "strict": 2396,
+    "eligible": 3071,
+    "correct": 2789,
+    "wrong": 0
+  },
+  {
+    "seed": 211,
+    "rng": 407,
+    "strict": 2465,
+    "eligible": 3127,
+    "correct": 2899,
+    "wrong": 0
+  },
+  {
+    "seed": 1234,
+    "rng": 5678,
+    "strict": 2491,
+    "eligible": 3202,
+    "correct": 2928,
+    "wrong": 0
+  },
+  {
+    "seed": 8888,
+    "rng": 3333,
+    "strict": 2524,
+    "eligible": 3127,
+    "correct": 2922,
+    "wrong": 0
+  },
+  {
+    "seed": 7867,
+    "rng": 2053,
+    "strict": 2577,
+    "eligible": 3206,
+    "correct": 2998,
+    "wrong": 0
+  }
+]
