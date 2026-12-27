@@ -94,7 +94,15 @@ try{
         }
         return counts
       },{a:now.doc,b:old.doc})
-      assert.deepEqual(result,[18,12,18])
+      assert.deepEqual(result,[12,18,12])
+      await ui.click('#growthDemo')
+      await ui.locator('#rows input').first().uncheck()
+      await ui.click('#strict')
+      assert.equal(await ui.locator('#rows input:checked').count(),3)
+      await ui.getByRole('button',{name:'增量推断',exact:true}).click()
+      assert.equal(await ui.locator('#rows tr').count(),3)
+      await ui.click('#growthDemo')
+      assert.equal(await ui.locator('#quality').innerText().then(s=>s.includes('已配对 0')),true)
     }
   }
 }finally{

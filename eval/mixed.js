@@ -86,7 +86,7 @@ for(const [seed,rng] of [[99173,81073],[37,113],[211,407],[1234,5678],[8888,3333
    return {eligible:r.eligible,correct:r.automaticCorrect,wrong:r.automatic-r.automaticCorrect}
  }
  const strict=sample((a,b,c)=>analyze(a,b,{...c,allowExpansion:false}))
- const current=sample(analyze)
+ const current=sample((a,b,c)=>analyze(a,b,{...c,allowExpansion:true}))
  runs.push({seed,rng,strict:strict.correct,...current})
  if(current.wrong||current.correct<strict.correct)throw Error(JSON.stringify(runs.at(-1)))
 }

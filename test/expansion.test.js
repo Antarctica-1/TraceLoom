@@ -12,12 +12,12 @@ function trace(labels){
     ]}}
   }))}}
 }
-const pairs=(after,before,opts)=>analyze(trace(after),trace(before),opts).rows.map(r=>r.reference?.index??null)
+const pairs=(after,before,opts={allowExpansion:true})=>analyze(trace(after),trace(before),opts).rows.map(r=>r.reference?.index??null)
 test('one observed addition and reordering, including a live review-only fallback',()=>{
   const after=['b','c','a'],before=['a','b']
   assert.deepEqual(pairs(after,before),[1,null,0])
-  assert.deepEqual(pairs(after,before,{allowExpansion:false}),[null,null,null])
-  const {rows}=analyze(trace(after),trace(before))
+  assert.deepEqual(pairs(after,before,{}),[null,null,null])
+  const {rows}=analyze(trace(after),trace(before),{allowExpansion:true})
   assert.equal(rows[0].match,'增量推断')
   assert.doesNotMatch(JSON.stringify(project(rows))+markdown(rows)+JSON.stringify(rows),/PRIVATE_|demo\.invalid/)
 })
@@ -34,7 +34,7 @@ test('never promote mutations or a group missing function evidence',()=>{
   for(const change of [e=>{e.request.method='POST'},e=>{delete e._initiator.stack}]){
     const a=trace(['b','a','c']),b=trace(['a','b'])
     for(const doc of [a,b])doc.log.entries.forEach(change)
-    assert.ok(analyze(a,b).rows.every(r=>!r.reference))
+    assert.ok(analyze(a,b,{allowExpansion:true}).rows.every(r=>!r.reference))
   }
 })
 test('strict mode rejects a hidden replacement even when all observed fields coincide',()=>{
