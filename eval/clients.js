@@ -99,6 +99,8 @@ try{
       await ui.locator('#rows input').first().uncheck()
       await ui.click('#strict')
       assert.equal(await ui.locator('#rows input:checked').count(),3)
+      assert.equal(await ui.getByRole('button',{name:'Extra matches',exact:true}).count(),1)
+      await ui.click('#lang')
       await ui.getByRole('button',{name:'增量推断',exact:true}).click()
       assert.equal(await ui.locator('#rows tr').count(),3)
       await ui.click('#growthDemo')
