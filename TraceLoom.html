@@ -24,6 +24,7 @@ dialog{width:min(960px,94%)}#body{font-size:14px}
 <section id="board">
 <div class="stats" id="stats"></div>
 <div id="quality"></div><div id="findings"></div>
+<button id="strict" hidden>切换严格模式并重算（重置选择和人工确认）</button>
 <details id="repeat" hidden><summary id="groupCount"></summary><pre id="groupStats"></pre></details>
 <div class="workspace">
 <article>
@@ -99,7 +100,7 @@ function contextFor(rows,entries,lookup){
 
 // A projection is safe only when every sibling has the common fields.
 // Missing observations never count as a distinguishing value.
-function reserveContext(a,b,bind){
+function reserveContext(a,b,bind,allowExpansion=true){
   if(!a.some(r=>r.context)||!b.some(r=>r.context))return
   const buckets=new Map()
   for(const [list,side] of [[a,'a'],[b,'b']])for(const r of list){
@@ -130,17 +131,33 @@ function reserveContext(a,b,bind){
       }
       return map
     }
-    const prior=unique(right)
-    for(const [key,r] of unique(left)){
+    const prior=unique(right),current=unique(left)
+    // Unkeyed GETs: infer continuity only for a single novel signature
+    // and an otherwise unchanged multiset. Never resolve duplicate keys.
+    const expanded=allowExpansion&&!reliable&&!partial&&mask===7&&
+      left[0].method==='GET'&&prior.size>=2&&left.length===right.length+1&&
+      current.size===prior.size+1&&preservesCounts(left,right)
+    for(const [key,r] of current){
       const ref=prior.get(key)
       if(!r||!ref)continue
       if(partial&&parts.get(r).some((v,i)=>{
         const other=parts.get(ref)[i]
         return v&&other&&v!==other
       }))continue
-      bind(r,ref,reliable?'上下文一致':'待复核')
+      bind(r,ref,reliable?'上下文一致':expanded?'增量推断':'待复核')
     }
   }
+}
+
+function preservesCounts(after,before){
+  const counts=new Map()
+  for(const r of after)counts.set(r.context,(counts.get(r.context)||0)+1)
+  for(const r of before){
+    const n=counts.get(r.context)
+    if(!n)return false
+    counts.set(r.context,n-1)
+  }
+  return true
 }
 
 
@@ -260,7 +277,7 @@ function configure(config={}) {
 }
 
 // Reserve exact candidates first. A new request must not steal a later exact match.
-function align(rows,before) {
+function align(rows,before,allowExpansion=true) {
   const groups=new Map(),used=new Set(),matches=new Map()
   for(const [data,side] of [[before,'b'],[rows,'a']])for(const r of data){
     const k=r.method+' '+r.route
@@ -280,7 +297,7 @@ function align(rows,before) {
       matches.set(r,{ref,match:r.unresolved||ref.unresolved||conflict?'待复核':match})
       used.add(ref)
     }
-    reserveContext(a,b,bind)
+    reserveContext(a,b,bind,allowExpansion)
     for(const r of a){
       if(matches.has(r))continue
       const q=queues.get(r.identity)
@@ -392,7 +409,7 @@ function analyze(current,base=null,config={}) {
   const inspect=configure(config)
   const ids={origins:new Map(),routes:new Map(),contexts:new Map()}
   const rows=scan(current,ids,inspect), before=base?scan(base,ids,inspect):[]
-  const {matches,missing}=align(rows,before)
+  const {matches,missing}=align(rows,before,config.allowExpansion!==false)
   const seen=new Map()
   const key=r=>r.method+' '+r.route
   for (const row of rows) {
@@ -440,7 +457,7 @@ function entry(r,start) {
     cache:{},timings:{send:0,wait:r.ms,receive:0}
   }
 }
-const archive=entries=>({log:{version:'1.2',creator:{name:'TraceLoom',version:'0.5.1'},entries}})
+const archive=entries=>({log:{version:'1.2',creator:{name:'TraceLoom',version:'0.5.2'},entries}})
 function project(rows) {
   ensure(rows.length,'请至少选择一条请求。')
   const result=archive(rows.map(r=>entry(r,r.start-rows[0].start)))
@@ -548,6 +565,11 @@ function contextDemo(base=false){
 
 const $=id=>document.getElementById(id)
 let profile={}
+let strictMode=false
+$('strict').onclick=()=>{
+  strictMode=!strictMode
+  install(raw,base,sample)
+}
 let raw,base,state,selected,active,filter,visible,kind,sample,version=0
 const chosen=()=>state.rows.filter(r=>selected.has(r))
 const signal=r=>failed(r)||r.labels.includes('变慢')||r.labels.includes('状态变化')
@@ -559,7 +581,7 @@ function popup(title,body,download=false) {
   $('modal').showModal()
 }
 function install(doc,baseline,isDemo) {
-  const next=analyze(doc,baseline,profile)
+  const next=analyze(doc,baseline,strictMode?{...profile,allowExpansion:false}:profile)
   raw=doc;base=baseline;state=next;sample=isDemo
   selected=new Set(state.rows)
   active=state.rows.find(failed)||state.rows[0]
@@ -588,6 +610,10 @@ function refreshSummary(){
     Object.keys(profile).length?'配置已启用 · OpenAPI 命中 '+count(r=>r.protocol==='OpenAPI'):''
   ].filter(Boolean).join('　｜　')
   $('findings').textContent=findings(state.rows)
+  const inferred=count(r=>r.match==='增量推断')
+  $('strict').hidden=!base||(!strictMode&&!inferred)
+  $('strict').textContent=(strictMode?'严格模式已启用 · 恢复默认':'切换严格模式')+'并重算（重置选择和人工确认）'
+  if(inferred)$('findings').textContent+='　增量推断 '+inferred+' 条。假设同组只新增一次且原调用未被替换，批量变更请使用严格模式。'
   $('stats').innerHTML=[['总请求',s.count,''],['失败请求',s.errors,'bad'],['较基线变慢',base?s.slow:'—','slow'],['P95 耗时',s.p95+' ms','']].map(([k,v,c])=>'<div class="'+c+'">'+k+'<strong>'+v+'</strong></div>').join('')
 }
 function matches() {
@@ -724,6 +750,7 @@ $('preview').onclick=()=>popup('脱敏摘要 · 导出预览',markdown(chosen())
 $('save').onclick=()=>saveFile('trace.md',$('body').textContent)
 $('modal').onclose=()=>{$('body').textContent=''}
 $('reset').onclick=()=>{
+  strictMode=false
   version++;profile={};$('config').textContent='导入项目配置';raw=base=state=active=selected=null
   $('board').hidden=true;$('empty').hidden=false;$('baseline').disabled=true
   $('source').textContent='等待导入';$('alert').textContent=''

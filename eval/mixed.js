@@ -3,10 +3,9 @@ import {analyze} from '../src/core.js'
 import {writeFileSync} from 'node:fs'
 import {analyze as previous} from './v03/core.js'
 import {analyze as v04} from './v04/core.js'
-function run(analyze,mode='none'){
-let rng=81073
+function run(analyze,mode='none',seed=99173,rng=81073){
 const draw=n=>{rng=rng*48271%2147483647;return rng%n}
-let seed=99173,indistinguishable=0
+let indistinguishable=0
 function random(n){seed=seed*16807%2147483647;return seed%n}
 const totals={automatic:0,automaticCorrect:0,cases:120,eligible:0,unmatched:0,classes:{},correct:0,pairs:0}
 for(let round=0;round<totals.cases;round++){
@@ -73,10 +72,24 @@ for(const mode of ['none','source','stack','combined','sparse']){
    const r=run(engine,mode)
    return {eligible:r.eligible,automatic:r.automatic,correct:r.automaticCorrect,precision:r.automaticPrecision,recall:r.automaticRecall}
  }
- const old=score(v04),now=score(analyze)
+ const old=score(v04),now=score((a,b,c)=>analyze(a,b,{...c,allowExpansion:false}))
  if(old.eligible!==3050||now.eligible!==3050||now.precision<old.precision||now.recall<old.recall)throw Error(mode+' regression')
  ablation[mode]={v04:old,v05:now}
 }
 if(ablation.combined.v05.automatic<=ablation.combined.v04.automatic)throw Error('context not effective')
 console.table(Object.entries(ablation).map(([mode,r])=>({mode,...r.v05})))
 writeFileSync('eval/context-result.json',JSON.stringify(ablation,null,2))
+const runs=[]
+for(const [seed,rng] of [[99173,81073],[37,113],[211,407],[1234,5678],[8888,3333],[7867,2053]]){
+ const sample=engine=>{
+   const r=run(engine,'combined',seed,rng)
+   return {eligible:r.eligible,correct:r.automaticCorrect,wrong:r.automatic-r.automaticCorrect}
+ }
+ const strict=sample((a,b,c)=>analyze(a,b,{...c,allowExpansion:false}))
+ const current=sample(analyze)
+ runs.push({seed,rng,strict:strict.correct,...current})
+ if(current.wrong||current.correct<strict.correct)throw Error(JSON.stringify(runs.at(-1)))
+}
+console.table(runs)
+if(runs[0].strict!==2420||runs[0].correct<=2420)throw Error('Missing gain')
+writeFileSync('eval/expansion.json',JSON.stringify(runs,null,2))

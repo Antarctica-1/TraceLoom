@@ -1,5 +1,10 @@
 const $=id=>document.getElementById(id)
 let profile={}
+let strictMode=false
+$('strict').onclick=()=>{
+  strictMode=!strictMode
+  install(raw,base,sample)
+}
 let raw,base,state,selected,active,filter,visible,kind,sample,version=0
 const chosen=()=>state.rows.filter(r=>selected.has(r))
 const signal=r=>failed(r)||r.labels.includes('变慢')||r.labels.includes('状态变化')
@@ -11,7 +16,7 @@ function popup(title,body,download=false) {
   $('modal').showModal()
 }
 function install(doc,baseline,isDemo) {
-  const next=analyze(doc,baseline,profile)
+  const next=analyze(doc,baseline,strictMode?{...profile,allowExpansion:false}:profile)
   raw=doc;base=baseline;state=next;sample=isDemo
   selected=new Set(state.rows)
   active=state.rows.find(failed)||state.rows[0]
@@ -40,6 +45,10 @@ function refreshSummary(){
     Object.keys(profile).length?'配置已启用 · OpenAPI 命中 '+count(r=>r.protocol==='OpenAPI'):''
   ].filter(Boolean).join('　｜　')
   $('findings').textContent=findings(state.rows)
+  const inferred=count(r=>r.match==='增量推断')
+  $('strict').hidden=!base||(!strictMode&&!inferred)
+  $('strict').textContent=(strictMode?'严格模式已启用 · 恢复默认':'切换严格模式')+'并重算（重置选择和人工确认）'
+  if(inferred)$('findings').textContent+='　增量推断 '+inferred+' 条。假设同组只新增一次且原调用未被替换，批量变更请使用严格模式。'
   $('stats').innerHTML=[['总请求',s.count,''],['失败请求',s.errors,'bad'],['较基线变慢',base?s.slow:'—','slow'],['P95 耗时',s.p95+' ms','']].map(([k,v,c])=>'<div class="'+c+'">'+k+'<strong>'+v+'</strong></div>').join('')
 }
 function matches() {
@@ -176,6 +185,7 @@ $('preview').onclick=()=>popup('脱敏摘要 · 导出预览',markdown(chosen())
 $('save').onclick=()=>saveFile('trace.md',$('body').textContent)
 $('modal').onclose=()=>{$('body').textContent=''}
 $('reset').onclick=()=>{
+  strictMode=false
   version++;profile={};$('config').textContent='导入项目配置';raw=base=state=active=selected=null
   $('board').hidden=true;$('empty').hidden=false;$('baseline').disabled=true
   $('source').textContent='等待导入';$('alert').textContent=''
