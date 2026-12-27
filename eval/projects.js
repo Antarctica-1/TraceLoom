@@ -32,9 +32,11 @@ async function launch(name){
     await once(srv,'listening')
     return {origin:'http://'+host+':'+srv.address().port,close:()=>new Promise(r=>srv.close(r))}
   }
-  writeFileSync(join(root,'fixture.txt'),'local fixture')
-  writeFileSync(join(root,'module.ts'),'export const demo: number = 42')
-  const server=await createServer({root,configFile:false,envFile:false,logLevel:'silent',server:{host,port:0,hmr:false},optimizeDeps:{noDiscovery:true}})
+  // Isolate the Vite web root from HAR files and keep it on the checkout drive.
+  const webRoot=mkdtempSync(join(process.cwd(),'eval','.loom-fixture-'))
+  writeFileSync(join(webRoot,'fixture.txt'),'local fixture')
+  writeFileSync(join(webRoot,'module.ts'),'export const demo: number = 42')
+  const server=await createServer({root:webRoot,configFile:false,envFile:false,logLevel:'error',server:{host,port:0,hmr:false},optimizeDeps:{noDiscovery:true}})
   await server.listen()
   return {origin:'http://'+host+':'+server.httpServer.address().port,close:()=>server.close()}
 }
@@ -48,7 +50,9 @@ try{
      const path=join(root,name+after+'.har')
      const ctx=await browser.newContext({recordHar:{path,content:'embed'}})
      const page=await ctx.newPage()
-     await page.goto(service.origin+(name==='vite'?'/fixture.txt':'/'))
+     const start=await page.goto(service.origin+(name==='vite'?'/fixture.txt':'/'))
+     assert.equal(start.status(),200,name+' fixture did not load')
+     console.log(name,after?'reordered':'baseline')
      const replies=await page.evaluate(async ({name,after})=>{
        const ids=Array.from({length:24},(_,i)=>after?23-i:i)
        return Promise.all(ids.map(async id=>{
@@ -62,11 +66,12 @@ try{
            url='/api/search?'+(after?'page=1&q='+sku:'q='+sku+'&page=1')
          }else url='/module.ts?variant='+sku
          const response=await fetch(url,init)
-         return response.ok&&(await response.text()).includes(name==='vite'?'42':sku)
+         const body=await response.text()
+         return {id,status:response.status,matched:response.ok&&body.includes(name==='vite'?'42':sku)}
        }))
      },{name,after})
-     assert.ok(replies.every(Boolean))
      await ctx.close()
+     assert.deepEqual(replies.filter(r=>!r.matched),[],name+' response validation failed')
      const doc=JSON.parse(readFileSync(path,'utf8'))
      doc.log.entries=doc.log.entries.filter(e=>/\/(api\/(order|search)|module\.ts)(\?|$)/.test(e.request.url))
      assert.equal(doc.log.entries.length,24)
