@@ -130,7 +130,9 @@ export function align(rows,before) {
     }
     for(const r of a)counts.set(r.identity,1+(counts.get(r.identity)||0))
     function bind(r,ref,match){
-      matches.set(r,{ref,match:r.unresolved||ref.unresolved||(r.context&&ref.context&&r.context!==ref.context)?'待复核':match})
+      // Only reserveContext may reconcile records of different completeness.
+      const conflict=match!=='上下文一致'&&r.context&&ref.context&&r.context!==ref.context
+      matches.set(r,{ref,match:r.unresolved||ref.unresolved||conflict?'待复核':match})
       used.add(ref)
     }
     reserveContext(a,b,bind)

@@ -4,6 +4,7 @@
   "type": "module",
   "dependencies": {
     "@hono/node-server": "1.19.20",
+    "express": "4.22.3",
     "fastify": "5.12.10",
     "graphql": "16.11.0",
     "hono": "4.13.28",
