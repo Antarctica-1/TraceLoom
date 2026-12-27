@@ -1,12 +1,12 @@
-# 0.5.0 发布准备
+# 发布检查
 
 ## GitHub
 
-建议仓库名 TraceLoom。简介可用 “Offline HAR comparison and privacy-aware incident reports for browser DevTools.” 主题可选 har、devtools、privacy、graphql、web-performance。源代码附 MIT 许可。首发前确认所用账号、仓库名、作者信息及联系方式。保留计分起始数据与首次公开链接。
+在独立工作区检出候选提交。核对 package.json、扩展清单和导出文件中的版本，检查 MIT 许可和更新日志。保留已发布版本及摘要。新版本通过测试后再更新公开下载入口。
 
 1. 检查拟提交文件，禁止带上真实 HAR、.env、私有配置和测试依赖目录。运行 node build.js、npm test、npm run evaluate、node tools/preflight.js。
 2. 提交到本人选定仓库后，确认 GitHub Actions 通过。启用 Issues，建议启用私密安全报告。检查 README、隐私政策及支持页在未登录状态可访问。
-3. 创建 v0.5.0 发布草稿，用 CHANGELOG.md 的对应版本内容，附离线页面、扩展 ZIP 和 SHA256SUMS.txt。实际发布由维护者决定。
+3. 在 Windows 运行 `pwsh -File tools/package.ps1`。解压新包并以临时浏览器配置复核，按更新日志创建对应版本发布草稿，附离线页面、扩展 ZIP 和 SHA256SUMS.txt。核实散列值和安装步骤后再发布。
 
 ## 扩展
 
