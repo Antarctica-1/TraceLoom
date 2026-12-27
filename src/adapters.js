@@ -115,7 +115,7 @@ export function configure(config={}) {
 }
 
 // Reserve exact candidates first. A new request must not steal a later exact match.
-export function align(rows,before) {
+export function align(rows,before,allowExpansion=true) {
   const groups=new Map(),used=new Set(),matches=new Map()
   for(const [data,side] of [[before,'b'],[rows,'a']])for(const r of data){
     const k=r.method+' '+r.route
@@ -135,7 +135,7 @@ export function align(rows,before) {
       matches.set(r,{ref,match:r.unresolved||ref.unresolved||conflict?'待复核':match})
       used.add(ref)
     }
-    reserveContext(a,b,bind)
+    reserveContext(a,b,bind,allowExpansion)
     for(const r of a){
       if(matches.has(r))continue
       const q=queues.get(r.identity)

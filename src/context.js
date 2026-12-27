@@ -53,7 +53,7 @@ export function contextFor(rows,entries,lookup){
 
 // A projection is safe only when every sibling has the common fields.
 // Missing observations never count as a distinguishing value.
-export function reserveContext(a,b,bind){
+export function reserveContext(a,b,bind,allowExpansion=true){
   if(!a.some(r=>r.context)||!b.some(r=>r.context))return
   const buckets=new Map()
   for(const [list,side] of [[a,'a'],[b,'b']])for(const r of list){
@@ -84,15 +84,31 @@ export function reserveContext(a,b,bind){
       }
       return map
     }
-    const prior=unique(right)
-    for(const [key,r] of unique(left)){
+    const prior=unique(right),current=unique(left)
+    // Unkeyed GETs: infer continuity only for a single novel signature
+    // and an otherwise unchanged multiset. Never resolve duplicate keys.
+    const expanded=allowExpansion&&!reliable&&!partial&&mask===7&&
+      left[0].method==='GET'&&prior.size>=2&&left.length===right.length+1&&
+      current.size===prior.size+1&&preservesCounts(left,right)
+    for(const [key,r] of current){
       const ref=prior.get(key)
       if(!r||!ref)continue
       if(partial&&parts.get(r).some((v,i)=>{
         const other=parts.get(ref)[i]
         return v&&other&&v!==other
       }))continue
-      bind(r,ref,reliable?'上下文一致':'待复核')
+      bind(r,ref,reliable?'上下文一致':expanded?'增量推断':'待复核')
     }
   }
+}
+
+function preservesCounts(after,before){
+  const counts=new Map()
+  for(const r of after)counts.set(r.context,(counts.get(r.context)||0)+1)
+  for(const r of before){
+    const n=counts.get(r.context)
+    if(!n)return false
+    counts.set(r.context,n-1)
+  }
+  return true
 }

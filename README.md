@@ -2,7 +2,7 @@
 
 [两分钟试用](docs/try.md) · [English](docs/en.md) · [维护计划](docs/roadmap.md) · [反馈问题](https://github.com/Antarctica-1/TraceLoom/issues/new/choose)
 
-开发版 **0.5.1** 增加了[部分调用栈缺失时的匹配与实测](docs/partial.md)。下载源码后直接打开 TraceLoom.html，或在根目录运行 `npm run demo` 查看可执行示例。下方扩展下载仍是 0.5.0。
+开发版 **0.5.2** 支持[增量推断与严格模式](docs/coverage.md)和[部分调用栈缺失时的匹配](docs/partial.md)。[下载源码 ZIP](https://github.com/Antarctica-1/TraceLoom/archive/refs/heads/main.zip)，解压后打开 TraceLoom.html，或在根目录运行 `npm run demo` 查看可执行示例。下方扩展下载仍是 0.5.0。
 
 把两次浏览器操作的 HAR 日志对齐，找出失败请求与耗时回退，再生成适合人工复核的最小故障记录。适用于开发者提 issue、客服向研发交接、学生向助教或 AI 咨询。无需账号、服务器或模型密钥。
 
