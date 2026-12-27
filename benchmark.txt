@@ -1,0 +1,4 @@
+v24.21.0 win32 Intel(R) Core(TM) i7-14650HX
+1000 entries/file 431081 bytes/file [ 36, 40, 47, 53, 70 ] median ms 47
+10000 entries/file 4310071 bytes/file [ 354, 367, 398, 414, 417 ] median ms 398
+20000 entries/file 8620077 bytes/file [ 696, 720, 733, 745, 771 ] median ms 733

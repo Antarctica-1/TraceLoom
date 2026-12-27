@@ -1,0 +1,79 @@
+// Evidence is interned in one analysis only. No raw path, stack, operation
+// label or request ID leaves this module in the analyzed rows.
+function bounded(value,max=512) {
+  return typeof value==='string' && value.length>0 && value.length<=max ? value : ''
+}
+function sourcePath(value) {
+  const url=bounded(value,4096)
+  if(!url)return ''
+  try{
+    const parsed=new URL(url)
+    return ['http:','https:'].includes(parsed.protocol)?parsed.origin+parsed.pathname:''
+  }catch{return ''}
+}
+export function contextFor(rows,entries,lookup){
+  if(!entries.some(e=>e._initiator||e._traceloomOperation))return
+  const byId=new Map(),counts=new Map()
+  const parentKey=r=>[r.method,r.route,r.identity].join('/')
+  for(const r of rows){
+    const k=parentKey(r)
+    counts.set(k,(counts.get(k)||0)+1)
+    const id=bounded(entries[r.index]._requestId)
+    if(id)byId.set(id,byId.has(id)?null:r)
+  }
+  const intern=key=>{
+    if(!lookup.has(key))lookup.set(key,lookup.size+1)
+    return lookup.get(key)
+  }
+  for(const r of rows){
+    const entry=entries[r.index],init=entry._initiator
+    const operation=bounded(entry._traceloomOperation,64).trim()
+    const frames=[]
+    let cursor=init?.stack
+    for(let depth=0;cursor&&depth<3&&frames.length<8;depth++,cursor=cursor.parent){
+      if(!Array.isArray(cursor.callFrames))break
+      for(const frame of cursor.callFrames.slice(0,8-frames.length)){
+        const path=sourcePath(frame?.url),name=bounded(frame?.functionName,160)
+        if(path&&name)frames.push([depth,path,name])
+      }
+    }
+    const source=sourcePath(init?.url)||sourcePath(init?.stack?.callFrames?.[0]?.url)
+    const parent=byId.get(bounded(init?.requestId))
+    // Never compare recording-specific CDP IDs between two captures.
+    const edge=parent&&parent!==r&&!parent.unresolved&&counts.get(parentKey(parent))===1&&parent.start<=r.start?
+      [parent.method,parent.route,parent.identity]:null
+    const fields=[operation,source,frames.length?frames:null,edge]
+    r.evidence=fields.reduce((n,v,i)=>v?n|(1<<i):n,0)
+    r.context=r.evidence?intern(JSON.stringify(fields)):0
+  }
+}
+
+// Only promote an exact one-to-one signature within an already equivalent
+// request group. All siblings must provide the same types of evidence.
+export function reserveContext(a,b,bind){
+  if(!a.some(r=>r.context)||!b.some(r=>r.context))return
+  const buckets=new Map()
+  for(const [list,side] of [[a,'a'],[b,'b']])for(const r of list){
+    if(!buckets.has(r.identity))buckets.set(r.identity,{a:[],b:[]})
+    buckets.get(r.identity)[side].push(r)
+  }
+  for(const group of buckets.values()){
+    const left=group.a,right=group.b
+    if(!left.length||!right.length||Math.max(left.length,right.length)<2)continue
+    const mask=left[0].evidence
+    if(!mask||[...left,...right].some(r=>r.evidence!==mask||r.unresolved))continue
+    // A dropped and a newly created generic poll can share one call site.
+    // Preserve the candidate for review without asserting an automatic match.
+    const reliable=(mask&8)||left.every(r=>r.anchored)&&right.every(r=>r.anchored)
+    const unique=list=>{
+      const map=new Map()
+      for(const r of list)map.set(r.context,map.has(r.context)?null:r)
+      return map
+    }
+    const prior=unique(right)
+    for(const [key,r] of unique(left)){
+      const ref=prior.get(key)
+      if(r&&ref)bind(r,ref,reliable?'上下文一致':'待复核')
+    }
+  }
+}

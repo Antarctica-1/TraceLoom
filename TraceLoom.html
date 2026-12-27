@@ -1,0 +1,723 @@
+<!doctype html><html lang="zh-CN"><meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TraceLoom · 网络故障工作台</title><style>*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#172d3b;font:14px/1.55 "Segoe UI","Microsoft YaHei",sans-serif}header{background:#102d39;color:white}.inner,main{width:min(1320px,94%);margin:auto}.inner,.flex,.actions,.filter,.tools,#filters,.logo{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.inner{min-height:64px}.logo{font-size:22px;letter-spacing:-.6px;margin-right:auto}svg,.badge{color:#7ae3cb}.badge,small,footer{font-size:12px}button,input{font:inherit;border:1px solid #cdd7da;border-radius:7px;background:white;padding:8px 14px;color:inherit}button{cursor:pointer;font-weight:600}button:hover,button.on{background:#e4f4ef;color:#076455}button:disabled{opacity:.4;cursor:default}header button,.tools button,#filters button,footer button{background:none;border:none;padding:6px 9px;font-size:13px}button.primary{background:#007563;color:white;border-color:#007563}button.primary:hover{background:#005748}.flex,.filter{justify-content:space-between}.title{margin:26px 0 20px}small{font-weight:700;letter-spacing:1.4px;color:#08695d}h1{font-size:30px;letter-spacing:-1px;margin:1px 0}#source,p,footer,.tools,#more,#absent{color:#536774}#alert:not(:empty){background:#fff1dc;color:#874014;padding:12px;margin-bottom:12px}#empty{padding:12vh 20px;border:2px dashed #99b6b1;text-align:center}.stats,article,aside,dialog{background:white;border:1px solid #dce2e6;border-radius:12px;overflow:hidden}.stats{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:18px;padding:18px 0}.stats>div{padding:0 24px;border-right:1px solid #e3e8ec;color:#516775}.stats strong{display:block;font:600 30px/1.25 Consolas,monospace;color:#102e39}.stats .bad strong,.bad{color:#b63824}.stats .slow strong,.slow{color:#975600}.workspace{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}.filter{padding:14px 16px 4px}.filter input{width:186px;font-size:13px}.tools{padding:6px 12px 10px;gap:0}.scroll{overflow:auto;max-height:535px}table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap;font:14px Consolas,monospace}th,td{padding:11px 10px;border-bottom:1px solid #edf0f3}th{background:#eef3f5;position:sticky;top:0;z-index:1;font:600 13px "Microsoft YaHei",sans-serif;color:#415866}td:first-child,th:first-child{padding-left:18px}tbody tr{cursor:pointer}tbody tr:hover,tr.active{background:#e8f6f3}tr.active{box-shadow:inset 3px 0 #008472}td:nth-child(5){width:36%;min-width:130px;background-image:linear-gradient(90deg,#dce6e788 1px,transparent 1px);background-size:25% 100%}td:nth-child(5) i{display:block;height:10px;border-radius:2px;background:#249988}tr.error i{background:#d55b43}tr.late i{background:#db972c}input{accent-color:#007563}td button{border:none;background:none;padding:0;font:inherit}#more{padding:10px 18px;font-size:13px}.detail,.share{padding:20px}.detail{background:#153946;color:#fff}.detail small{color:#91dfce}h2{font-size:18px;margin:0 0 10px}.detail h2{font:600 20px Consolas,monospace;margin:12px 0}.detail p{color:#d1e4eb;overflow-wrap:anywhere}.detail button{padding:5px 10px;font-size:13px;color:#153946}.share button{display:block;width:100%;margin-top:8px}.share p{font-size:13px}.line{display:flex;justify-content:space-between;margin:6px 0}.line b{font-family:Consolas,monospace}details,footer{margin:18px 0}summary{cursor:pointer}dialog{width:min(740px,94%);padding:24px;color:inherit}dialog::backdrop{background:#071e30aa}pre{max-height:58vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8}.close{float:right}#absent{max-height:180px}
+@media(max-width:980px){.workspace{grid-template-columns:1fr}aside{display:grid;grid-template-columns:1fr 1fr}}
+@media(max-width:620px){.inner{gap:2px}.logo{font-size:18px}.badge{display:none}.stats{grid-template-columns:1fr 1fr;gap:14px}.stats>div{padding:0 14px}.stats strong{font-size:24px}.actions{gap:5px}.actions button{padding:8px;font-size:13px}.filter input{width:100%}.tools button,#filters button{padding:5px}aside{display:block}.scroll{max-height:345px}.title{margin-top:14px}h1{font-size:26px}#filters{gap:4px}td:first-child,th:first-child{padding-left:8px}td,th{padding:9px 6px}}
+#findings:not(:empty){margin:-4px 0 15px;padding:10px 16px;border-left:3px solid #007563;background:#e1f1ee;color:#124f49;font-weight:600}
+#filters .on{background:#dff3ed}
+@media(max-width:520px){td:nth-child(5),th:nth-child(5){display:none}table{font-size:13px}td,th{padding:9px 3px}}
+@media(max-width:355px){td:nth-child(3),th:nth-child(3){display:none}}
+
+.recorder{margin-top:14px;background:#e2f2ef;padding:16px;border-left:4px solid #06715e}.recorder .actions{margin-bottom:8px}select{font:inherit;color:inherit;border:1px solid #8caeab;padding:8px;border-radius:6px}#quality:not(:empty){margin:0 0 16px;color:#37576b}.filter{gap:4px}#filters{gap:2px}.actions{gap:6px}
+
+dialog{width:min(960px,94%)}#body{font-size:14px}
+</style>
+<header><div class="inner"><b class="logo"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3"><path d="M1 8h12l7 16h11M1 16h8m14 0h8M1 24h12l7-16h11"/></svg>TraceLoom</b><span class="badge">●　离线运行</span><button id="help">使用说明</button><button id="reset">清空</button></div></header>
+<main>
+<!--recorder-->
+<div class="flex title"><div><small>NETWORK DIAGNOSTICS　 /　 0.5</small><h1>网络故障工作台</h1><div id="source"></div></div>
+<div class="actions"><button id="config">导入项目配置</button><button id="demo">基础演示</button><button id="ctxDemo">乱序演示</button><button id="baseline">添加基线</button><button id="current" class="primary">＋ 导入故障 HAR</button></div></div>
+<input hidden type="file" accept=".har,.json" id="file">
+<div role="alert" id="alert"></div>
+<div id="empty" hidden>将故障 HAR 拖入此处，或点击上方导入。单份最大 32 MiB。</div>
+<section id="board">
+<div class="stats" id="stats"></div>
+<div id="quality"></div><div id="findings"></div>
+<details id="repeat" hidden><summary id="groupCount"></summary><pre id="groupStats"></pre></details>
+<div class="workspace">
+<article>
+<div class="filter"><div id="filters"></div><input id="search" placeholder="搜索编号、状态、方法" aria-label="搜索请求"></div>
+<div class="tools"><button id="select">全选筛选结果</button><button id="exclude">排除筛选结果</button><button id="focus">只选异常及前后各一条</button></div>
+<div class="scroll"><table><thead><tr><th>选</th><th>服务 / 路由</th><th>方法</th><th>状态</th><th>请求瀑布</th><th>耗时</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div id="more"></div>
+</article>
+<aside>
+<div class="detail"><small>REQUEST　/　请求详情</small><div id="detail"></div></div>
+<div class="share"><h2>分享前检查</h2><div id="audit"></div>
+<p>原地址、正文和扩展字段不导出。时序和行为模式仍可能暴露业务信息。</p>
+<button id="preview">预览故障摘要</button><button id="download" class="primary">导出脱敏 HAR ↓</button></div>
+</aside></div>
+<details><summary id="missing"></summary><pre id="absent"></pre></details>
+</section>
+<footer>TraceLoom　 /　数据仅在当前页面处理　 ·　 <button id="check">验证已导出的 HAR</button></footer>
+</main>
+<dialog id="modal"><form method="dialog"><button class="close">关闭 ×</button></form><h2 id="subject"></h2><pre id="body"></pre><button class="primary" id="save">下载 Markdown ↓</button></dialog>
+<script>'use strict';
+// Evidence is interned in one analysis only. No raw path, stack, operation
+// label or request ID leaves this module in the analyzed rows.
+function bounded(value,max=512) {
+  return typeof value==='string' && value.length>0 && value.length<=max ? value : ''
+}
+function sourcePath(value) {
+  const url=bounded(value,4096)
+  if(!url)return ''
+  try{
+    const parsed=new URL(url)
+    return ['http:','https:'].includes(parsed.protocol)?parsed.origin+parsed.pathname:''
+  }catch{return ''}
+}
+function contextFor(rows,entries,lookup){
+  if(!entries.some(e=>e._initiator||e._traceloomOperation))return
+  const byId=new Map(),counts=new Map()
+  const parentKey=r=>[r.method,r.route,r.identity].join('/')
+  for(const r of rows){
+    const k=parentKey(r)
+    counts.set(k,(counts.get(k)||0)+1)
+    const id=bounded(entries[r.index]._requestId)
+    if(id)byId.set(id,byId.has(id)?null:r)
+  }
+  const intern=key=>{
+    if(!lookup.has(key))lookup.set(key,lookup.size+1)
+    return lookup.get(key)
+  }
+  for(const r of rows){
+    const entry=entries[r.index],init=entry._initiator
+    const operation=bounded(entry._traceloomOperation,64).trim()
+    const frames=[]
+    let cursor=init?.stack
+    for(let depth=0;cursor&&depth<3&&frames.length<8;depth++,cursor=cursor.parent){
+      if(!Array.isArray(cursor.callFrames))break
+      for(const frame of cursor.callFrames.slice(0,8-frames.length)){
+        const path=sourcePath(frame?.url),name=bounded(frame?.functionName,160)
+        if(path&&name)frames.push([depth,path,name])
+      }
+    }
+    const source=sourcePath(init?.url)||sourcePath(init?.stack?.callFrames?.[0]?.url)
+    const parent=byId.get(bounded(init?.requestId))
+    // Never compare recording-specific CDP IDs between two captures.
+    const edge=parent&&parent!==r&&!parent.unresolved&&counts.get(parentKey(parent))===1&&parent.start<=r.start?
+      [parent.method,parent.route,parent.identity]:null
+    const fields=[operation,source,frames.length?frames:null,edge]
+    r.evidence=fields.reduce((n,v,i)=>v?n|(1<<i):n,0)
+    r.context=r.evidence?intern(JSON.stringify(fields)):0
+  }
+}
+
+// Only promote an exact one-to-one signature within an already equivalent
+// request group. All siblings must provide the same types of evidence.
+function reserveContext(a,b,bind){
+  if(!a.some(r=>r.context)||!b.some(r=>r.context))return
+  const buckets=new Map()
+  for(const [list,side] of [[a,'a'],[b,'b']])for(const r of list){
+    if(!buckets.has(r.identity))buckets.set(r.identity,{a:[],b:[]})
+    buckets.get(r.identity)[side].push(r)
+  }
+  for(const group of buckets.values()){
+    const left=group.a,right=group.b
+    if(!left.length||!right.length||Math.max(left.length,right.length)<2)continue
+    const mask=left[0].evidence
+    if(!mask||[...left,...right].some(r=>r.evidence!==mask||r.unresolved))continue
+    // A dropped and a newly created generic poll can share one call site.
+    // Preserve the candidate for review without asserting an automatic match.
+    const reliable=(mask&8)||left.every(r=>r.anchored)&&right.every(r=>r.anchored)
+    const unique=list=>{
+      const map=new Map()
+      for(const r of list)map.set(r.context,map.has(r.context)?null:r)
+      return map
+    }
+    const prior=unique(right)
+    for(const [key,r] of unique(left)){
+      const ref=prior.get(key)
+      if(r&&ref)bind(r,ref,reliable?'上下文一致':'待复核')
+    }
+  }
+}
+
+
+// All strings from traffic and project settings remain in local maps.
+// Only integers, fixed labels and booleans reach the analysis result.
+function configure(config={}) {
+  const {services=[],queryKeys=null,paths={}}=config
+  const check=ok=>{if(!ok)throw Error('项目配置无效，请检查 services、queryKeys 和 paths。')}
+  check(Array.isArray(services)&&services.length<=100)
+  check(queryKeys===null||Array.isArray(queryKeys)&&queryKeys.length<=32&&queryKeys.every(x=>typeof x==='string'&&x.length<=80))
+  check(paths&&typeof paths==='object'&&!Array.isArray(paths)&&Object.keys(paths).length<=3000)
+  const origins=new Map(),tree=new Map(),identities=new Map(),hints=new Map()
+  services.forEach((group,i)=>{
+    check(Array.isArray(group)&&group.length&&group.length<=32)
+    for(const value of group){
+      check(typeof value==='string'&&/^https?:\/\//.test(value)&&URL.canParse(value))
+      const u=new URL(value)
+      check(!origins.has(u.origin)&&u.origin===value)
+      origins.set(u.origin,'@'+i)
+    }
+  })
+  for(const pattern of Object.keys(paths)){
+    check(pattern.startsWith('/')&&pattern.length<=1024)
+    let node=tree
+    for(const seg of pattern.split('/').slice(1)){
+      const key=/^\{[^{}]+\}$/.test(seg)?null:seg
+      if(!node.has(key))node.set(key,new Map())
+      node=node.get(key)
+    }
+    node.pattern=pattern
+  }
+  function lookup(path) {
+    let node=tree
+    for(const seg of path.split('/').slice(1)){
+      node=node.get(seg)??node.get(null)
+      if(!node)return null
+    }
+    return node.pattern
+  }
+  function inspect(url,req,res) {
+    const origin=origins.get(url.origin)??(url.origin==='null'?url.protocol:url.origin)
+    const spec=lookup(url.pathname)
+    const path=spec??url.pathname.split('/').map(s=>/^(?:\d+|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i.test(s)?':id':s).join('/')
+    let op='',params=null,business=false,known=false
+    const json=text=>{
+      if(typeof text==='string'&&text.length<=1048576)try{return JSON.parse(text)}catch{}
+      return null
+    }
+    const gql=/\/graphql\/?$/i.test(url.pathname)
+    const payload=gql?json(req.postData?.text):null
+    if(gql) {
+      const name=payload?.operationName??url.searchParams.get('operationName')
+      const query=payload?.query??url.searchParams.get('query')
+      op=typeof name==='string'?name:typeof query==='string'?(/^\s*(?:query|mutation|subscription)\s+(\w+)/.exec(query)?.[1]||query):''
+      params=payload?.variables??url.searchParams.get('variables')
+      const content=res.content
+      let text=content?.text
+      if(content?.encoding==='base64'&&typeof text==='string'&&text.length<1400000){
+        try{text=atob(text)}catch{text=null}
+      }
+      const reply=json(text)
+      known=!!reply&&typeof reply==='object'&&('data' in reply||Array.isArray(reply.errors))
+      business=Array.isArray(reply?.errors)&&reply.errors.length>0
+    }
+    // Use a bounded canonical representation only in this analysis. Preserve
+    // array order, repeated query keys, and types. Never export raw features.
+    function canonical(value,depth=0) {
+      if(depth>32)throw Error()
+      if(Array.isArray(value))return value.map(v=>canonical(v,depth+1))
+      if(value&&typeof value==='object')return Object.fromEntries(
+        Object.keys(value).sort().map(k=>[k,canonical(value[k],depth+1)]))
+      if(typeof value==='number'&&(!Number.isFinite(value)||(Number.isInteger(value)&&!Number.isSafeInteger(value))))throw Error()
+      return value
+    }
+    let material='',extra='',invalid=false,anchored=false
+    try{
+      const query=new URLSearchParams()
+      for(const [k,v] of url.searchParams){
+        if(queryKeys!==null&&!queryKeys.includes(k))continue
+        if(queryKeys===null&&/^(?:_|cachebust|timestamp|utm_.+|access_token|token|nonce|signature)$/i.test(k))continue
+        if(gql&&k==='variables')continue
+        query.append(k,v)
+      }
+      query.sort()
+      let body=null
+      if(gql){
+        if(!payload&&req.postData?.text)invalid=true
+        if(!payload&&typeof params==='string')params=JSON.parse(params)
+        body=canonical(params)
+      }else if(req.postData){
+        const {text,mimeType=''}=req.postData
+        if(typeof text!=='string'||text.length>1048576)invalid=true
+        else if(/json/i.test(mimeType)||/^\s*[\[{]/.test(text))body=canonical(JSON.parse(text))
+        else if(/^application\/x-www-form-urlencoded/i.test(mimeType)){
+          const form=new URLSearchParams(text);form.sort();body=form.toString()
+        }else body=text
+      }
+      anchored=query.size>0||!!op||body!==null||path!==url.pathname
+      extra=JSON.stringify([query.toString(),body])
+      material=JSON.stringify([url.pathname,extra])
+    }catch{invalid=true}
+    if(!identities.has(material))identities.set(material,identities.size)
+    // For templated paths only, a shared numeric suffix can distinguish
+    // environment-specific slugs. This is a hint, never an exact identifier.
+    const segments=spec?.split('/')
+    const numbers=spec&&url.pathname.split('/').flatMap((s,i)=>{
+      if(!segments[i]?.startsWith('{'))return []
+      const match=/[0-9]+$/.exec(s)
+      return match?[match[0]]:[]
+    })
+    const hint=numbers?.length?JSON.stringify([numbers,extra]):null
+    if(hint&&!hints.has(hint))hints.set(hint,hints.size)
+    return {origin,anchored,signature:JSON.stringify([origin,path,op]),identity:identities.get(material),hint:hints.get(hint),
+      protocol:gql?'GraphQL':spec?'OpenAPI':'HTTP',business,known,unresolved:invalid||(gql&&!op)}
+  }
+  return inspect
+}
+
+// Reserve exact candidates first. A new request must not steal a later exact match.
+function align(rows,before) {
+  const groups=new Map(),used=new Set(),matches=new Map()
+  for(const [data,side] of [[before,'b'],[rows,'a']])for(const r of data){
+    const k=r.method+' '+r.route
+    if(!groups.has(k))groups.set(k,{a:[],b:[]})
+    groups.get(k)[side].push(r)
+  }
+  for(const {a,b} of groups.values()){
+    const queues=new Map(),counts=new Map()
+    for(const r of b){
+      if(!queues.has(r.identity))queues.set(r.identity,{rows:[],index:0})
+      queues.get(r.identity).rows.push(r)
+    }
+    for(const r of a)counts.set(r.identity,1+(counts.get(r.identity)||0))
+    function bind(r,ref,match){
+      matches.set(r,{ref,match:r.unresolved||ref.unresolved||(r.context&&ref.context&&r.context!==ref.context)?'待复核':match})
+      used.add(ref)
+    }
+    reserveContext(a,b,bind)
+    for(const r of a){
+      if(matches.has(r))continue
+      const q=queues.get(r.identity)
+      while(q&&q.index<q.rows.length&&used.has(q.rows[q.index]))q.index++
+      if(q&&q.index<q.rows.length)bind(r,q.rows[q.index++],q.rows.length===1&&counts.get(r.identity)===1?'特征一致':'待复核')
+    }
+    const exact=a.some(r=>matches.has(r))
+    const unique=list=>{
+      const map=new Map()
+      for(const r of list)if(r.hint!==undefined)map.set(r.hint,map.has(r.hint)?null:r)
+      return map
+    }
+    const hints=unique(b)
+    for(const [id,r] of unique(a)){
+      const ref=hints.get(id)
+      if(r&&ref&&!matches.has(r)&&!used.has(ref))bind(r,ref,'路由推断')
+    }
+    if(exact)continue
+    const rest=a.filter(r=>!matches.has(r)),remaining=b.filter(r=>!used.has(r))
+    for(let i=0;i<Math.min(rest.length,remaining.length);i++)
+      bind(rest[i],remaining[i],'待复核')
+  }
+  return {matches,missing:before.filter(r=>!used.has(r))}
+}
+
+
+
+// Reconstruct a small data model. Never merge input objects into exports.
+const limit = 32 * 1024 * 1024
+const verbs = ['GET','POST','PUT','PATCH','HEAD','DELETE','OPTIONS','OTHER']
+const epoch = Date.UTC(2000,0,1)
+const bucket = n => Math.round(n/10)*10
+const day = 86400000
+// TLS is a subset of connect in HAR. Do not double-count it.
+const phases={blocked:'排队',dns:'DNS',connect:'连接',send:'发送',wait:'等待响应',receive:'接收'}
+function split(t) {
+  return Object.keys(phases).map(k=>Number.isFinite(t?.[k])&&t[k]>=0&&t[k]<=day?bucket(t[k]):null)
+}
+function driver(row,ref) {
+  let peak=0,label=''
+  row.parts.forEach((value,i)=>{
+    if(value===null||ref.parts[i]===null)return
+    const delta=value-ref.parts[i]
+    if(delta>peak){peak=delta;label=Object.values(phases)[i]}
+  })
+  return label?label+' +'+peak+' ms':''
+}
+function ensure(ok, reason='导出结构校验失败') {
+  if (!ok) throw new Error(reason)
+}
+function parse(text) {
+  try { return JSON.parse(text.replace(/^\uFEFF/,'')) }
+  catch { throw new Error('无法解析 JSON，请使用浏览器导出的 HAR 文件。') }
+}
+function scan(input,aliases,inspect) {
+  const rows=input?.log?.entries
+  ensure(Array.isArray(rows) && rows.length && rows.length<=20000,'需要包含 1 至 20000 条请求的 HAR。')
+  const alias=(map,key,prefix)=>{
+    if (!map.has(key)) map.set(key,prefix+String(map.size+1).padStart(3,'0'))
+    return map.get(key)
+  }
+  const result=rows.map((e,i)=>{
+    const req=e?.request, res=e?.response
+    const bad='第 '+(i+1)+' 条请求格式不完整，请重新导出 HAR。'
+    ensure(typeof req?.url==='string' && typeof req.method==='string' &&
+      typeof e.startedDateTime==='string' && Number.isFinite(Date.parse(e.startedDateTime)) &&
+      Number.isFinite(e.time) && e.time>=-1 && e.time<=day &&
+      Number.isInteger(res?.status) && res.status>=0 && res.status<=599,bad)
+    let url
+    try { url=new URL(req.url) } catch { throw new Error(bad) }
+    const {origin:service,signature,...features}=inspect(url,req,res)
+    const origin=alias(aliases.origins,service,'S')
+    const route=alias(aliases.routes,signature,'R')
+    const method=verbs.includes(req.method)?req.method:'OTHER'
+    const size=x=>Array.isArray(x)?x.length:0
+    const removed=[size(req.headers)+size(res.headers),size(req.cookies)+size(res.cookies),
+      Math.max(url.searchParams.size,size(req.queryString)),
+      Number(req.postData!=null)+Number(res.content?.text!=null)]
+    return {...features,context:0,evidence:0,origin,route,method,status:res.status,start:Date.parse(e.startedDateTime),
+      ms:bucket(Math.max(0,e.time)),removed,index:i,
+      parts:split(input.log.creator?.name==='TraceLoom'?null:e.timings)}
+  }).sort((a,b)=>a.start-b.start)
+  const first=result[0].start
+  for (const row of result) {
+    row.start=bucket(row.start-first)
+    ensure(row.start<=day,'单份日志跨度不能超过 24 小时。')
+  }
+  contextFor(result,rows,aliases.contexts)
+  return result
+}
+const failed=r=>r.business||r.status===0 || r.status>=400
+function confirmPair(row){
+  ensure(row.candidate&&row.match==='待复核','没有可确认的候选。')
+  const ref=row.candidate
+  row.match='人工确认'
+  row.labels=row.labels.filter(x=>x!=='待复核')
+  row.candidate=null
+  comparePair(row,ref)
+}
+function comparePair(row,ref) {
+  row.reference={status:ref.status,ms:ref.ms,index:ref.index,business:ref.business}
+  if(ref.status!==row.status) row.labels.push('状态变化')
+  if(row.ms-ref.ms>=200 && row.ms>=ref.ms*1.5) {
+    row.labels.push('变慢')
+    row.driver=driver(row,ref)
+  }
+}
+function analyze(current,base=null,config={}) {
+  const inspect=configure(config)
+  const ids={origins:new Map(),routes:new Map(),contexts:new Map()}
+  const rows=scan(current,ids,inspect), before=base?scan(base,ids,inspect):[]
+  const {matches,missing}=align(rows,before)
+  const seen=new Map()
+  const key=r=>r.method+' '+r.route
+  for (const row of rows) {
+    const k=key(row),n=seen.get(k)||0
+    seen.set(k,n+1)
+    const {ref,match}=matches.get(row)||{}
+    row.match=match||'—'
+    row.reference=null
+    row.labels=[]
+    if(failed(row)) row.labels.push('失败')
+    if(row.business) row.labels.push('业务错误')
+    if(match==='待复核') {
+      row.labels.push('待复核')
+      row.candidate=ref
+    }else if(ref)comparePair(row,ref)
+    if(base && !ref) row.labels.push('新增')
+    if(n) row.labels.push('重复')
+  }
+  return {rows,missing,compared:!!base,groups:base?repeated(rows,before):[]}
+}
+function repeated(rows,before){
+  const groups=new Map()
+  for(const [list,side] of [[rows,'after'],[before,'before']])for(const r of list){
+    if(r.unresolved)continue
+    const key=[r.method,r.route,r.identity].join('/')
+    if(!groups.has(key))groups.set(key,{method:r.method,route:r.route,before:[],after:[]})
+    groups.get(key)[side].push(r)
+  }
+  const summarize=list=>{
+    const times=list.map(r=>r.ms).sort((a,b)=>a-b)
+    return {count:list.length,errors:list.filter(failed).length,p50:times[Math.ceil(times.length/2)-1]}
+  }
+  return [...groups.values()].filter(g=>g.before.length&&g.after.length&&
+    Math.max(g.before.length,g.after.length)>1).map(g=>({
+      method:g.method,route:g.route,before:summarize(g.before),after:summarize(g.after)
+    }))
+}
+function entry(r,start) {
+  return {
+    startedDateTime:new Date(epoch+start).toISOString(),time:r.ms,
+    request:{method:r.method,url:'https://'+r.origin.toLowerCase()+'.invalid/'+r.route,
+      httpVersion:'HTTP/1.1',cookies:[],headers:[],queryString:[],headersSize:-1,bodySize:-1},
+    response:{status:r.status,statusText:'',httpVersion:'HTTP/1.1',cookies:[],headers:[],
+      content:{size:0,mimeType:'application/octet-stream'},redirectURL:'',headersSize:-1,bodySize:-1},
+    cache:{},timings:{send:0,wait:r.ms,receive:0}
+  }
+}
+const archive=entries=>({log:{version:'1.2',creator:{name:'TraceLoom',version:'0.5.0'},entries}})
+function project(rows) {
+  ensure(rows.length,'请至少选择一条请求。')
+  const result=archive(rows.map(r=>entry(r,r.start-rows[0].start)))
+  verify(result)
+  return result
+}
+// Validate every key and leaf, including extension fields, in any key order.
+function exact(a,b) {
+  if(a===b) return true
+  if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b)) return false
+  return Object.keys(a).length===Object.keys(b).length &&
+    Object.keys(b).every(k=>Object.hasOwn(a,k)&&exact(a[k],b[k]))
+}
+function verify(doc) {
+  const entries=doc?.log?.entries
+  ensure(Array.isArray(entries)&&entries.length>0&&entries.length<=20000)
+  const template=archive(entries)
+  if(['0.2.0','0.3.0','0.4.0'].includes(doc.log.creator?.version))template.log.creator.version=doc.log.creator.version
+  ensure(exact(doc,template))
+  let last=0
+  for(const [i,e] of entries.entries()) {
+    const match=typeof e?.request?.url==='string'&&/^https:\/\/s(\d{3,5})\.invalid\/(R\d{3,5})$/.exec(e.request.url)
+    const method=e?.request?.method,status=e?.response?.status,ms=e?.time
+    const start=Date.parse(e?.startedDateTime)-epoch
+    ensure(match&&verbs.includes(method)&&Number.isInteger(status)&&status>=0&&status<=599)
+    ensure(Number.isInteger(ms)&&ms>=0&&ms<=day&&ms%10===0&&start>=last&&start<=day&&start%10===0&&(i||start===0))
+    ensure(exact(e,entry({method,status,ms,origin:'S'+match[1],route:match[2]},start)))
+    last=start
+  }
+  return entries.length
+}
+function stats(rows) {
+  const times=rows.map(r=>r.ms).sort((a,b)=>a-b)
+  return {count:rows.length,errors:rows.filter(failed).length,
+    slow:rows.filter(r=>r.labels.includes('变慢')).length,p95:times[Math.ceil(times.length*.95)-1]||0,
+    removed:[0,1,2,3].map(i=>rows.reduce((n,r)=>n+r.removed[i],0))}
+}
+function findings(rows) {
+  const counts=new Map()
+  let slowest=null
+  for(const r of rows) {
+    if(failed(r)){
+      const k=r.method+' '+r.origin+'/'+r.route+' 返回 '+r.status+(r.business?'（业务错误）':'')
+      counts.set(k,(counts.get(k)||0)+1)
+    }
+    if(r.labels.includes('变慢')&&(!slowest||r.ms-r.reference.ms>slowest.ms-slowest.reference.ms)) slowest=r
+  }
+  const top=[...counts].sort((a,b)=>b[1]-a[1])[0]
+  const notes=[]
+  if(top) notes.push(top[0]+' 共 '+top[1]+' 次')
+  if(slowest) notes.push(slowest.route+' 耗时增加 '+(slowest.ms-slowest.reference.ms)+' ms'+
+    (slowest.driver?'，可比分段中增幅最大的是'+slowest.driver:''))
+  return notes.join('。')
+}
+function markdown(rows) {
+  const s=stats(rows)
+  ensure(rows.length,'没有选中请求')
+  return ['# TraceLoom · 网络故障摘要','',
+    s.count+' 条请求，失败 '+s.errors+' 条，变慢 '+s.slow+' 条，P95 耗时 '+s.p95+' ms。',
+    findings(rows),'仅包含选中请求。时间按 10 ms 取整。重复请求不一定代表重试。','',
+    '| 相对时间 ms | 服务 / 路由 | 方法 | 基线状态 → 当前 | 基线耗时 → 当前 ms | 发现 |',
+    '|---:|---|---|---|---|---|',
+    ...rows.map(r=>'| '+[r.start-rows[0].start,r.origin+' / '+r.route,r.method,
+      (r.reference?.status??'—')+' → '+r.status,(r.reference?.ms??'—')+' → '+r.ms,(r.labels.join('、')||'—')+' '+(r.driver||'')+(r.labels.includes(r.match)?'':' '+r.match)].join(' | ')+' |'),
+    '','请分析可观察到的故障顺序，区分证据和假设，列出下一步应在本地检查的项目。'].join('\n')
+}
+
+function demo(base=false) {
+  const sequence=[
+    ['app','/',200,110],['app','/main.js',200,170],['cdn','/style.css',200,80],
+    ['api','/v2/session',200,90],['api','/v2/profile/17',200,base?120:740],
+    ['api','/v2/orders',base?200:401,base?180:360],['api','/v2/refresh',base?200:503,base?90:1120],
+    ['cdn','/icon.png',200,60],['api','/v2/orders',base?200:401,240],
+    ['api','/v2/cart',200,130],['api','/v2/summary',200,base?160:620],
+    ['app','/settings',200,100]]
+  if(!base) sequence.push(['api','/v2/orders',401,280])
+  return {log:{version:'1.2',creator:{name:'Synthetic',version:'1'},entries:sequence.map(([site,path,status,time],i)=>({
+    startedDateTime:new Date(Date.UTC(2026,4,1)+[0,120,130,260,380,410,790,880,1950,2010,2130,2220,2800][i]).toISOString(),time,
+    timings:{send:0,wait:time-20,receive:20},
+    request:{method:path.endsWith('refresh')?'POST':'GET',url:'https://'+site+'.example.invalid'+path+'?account=private-demo',
+      headers:[{name:'X-Demo',value:'private-demo'}],cookies:[{name:'sid',value:'private-demo'}],queryString:[]},
+    response:{status,headers:[],content:{text:'{"user":"private-demo"}'}},_internal:'private-demo'
+  }))}}
+}
+
+function contextDemo(base=false){
+  const log=demo(base).log
+  const rows=log.entries
+  const prefix=base?'normal':'current'
+  rows[3]._requestId=prefix+'-session'
+  rows[4]._requestId=prefix+'-profile'
+  for(const [i,side] of [[5,base?0:1],[8,base?1:0]]){
+    const url='https://app.example.invalid/'+(side?'profile':'session')+'.js'
+    rows[i]._initiator={requestId:prefix+(side?'-profile':'-session'),type:'script',
+      stack:{callFrames:[{url,functionName:side?'loadProfile':'loadSession'}]}}
+    rows[i]._traceloomOperation='checkout'
+  }
+  if(!base){
+    rows[12]._initiator={requestId:prefix+'-session',type:'script',
+      stack:{callFrames:[{url:'https://app.example.invalid/retry.js',functionName:'retry'}]}}
+    rows[12]._traceloomOperation='retry'
+  }
+  return {log}
+}
+
+const $=id=>document.getElementById(id)
+let profile={}
+let raw,base,state,selected,active,filter,visible,kind,sample,version=0
+const chosen=()=>state.rows.filter(r=>selected.has(r))
+const signal=r=>failed(r)||r.labels.includes('变慢')||r.labels.includes('状态变化')
+const line=(key,value)=>'<div class="line"><span>'+key+'</span><b>'+value+'</b></div>'
+function popup(title,body,download=false) {
+  $('subject').textContent=title
+  $('body').textContent=body
+  $('save').hidden=!download
+  $('modal').showModal()
+}
+function install(doc,baseline,isDemo) {
+  const next=analyze(doc,baseline,profile)
+  raw=doc;base=baseline;state=next;sample=isDemo
+  selected=new Set(state.rows)
+  active=state.rows.find(failed)||state.rows[0]
+  filter='全部';visible=100;$('search').value=''
+  $('board').hidden=false;$('empty').hidden=true;$('alert').textContent=''
+  $('source').textContent=(sample?'合成演示数据':'本地故障日志')+'　/　'+(base?'已对齐基线 '+base.log.entries.length+' 条':'未加载基线')+'　·　可拖入 HAR 替换'
+  $('baseline').textContent=base?'移除基线':'添加基线'
+  $('baseline').disabled=false
+  refreshSummary()
+  $('repeat').hidden=!state.groups.length
+  $('groupCount').textContent='重复请求组（'+state.groups.length+'） · 对比次数、失败数和中位耗时'
+  $('groupStats').textContent=state.groups.map(({method,route,before:b,after:a},i)=>
+    '#'+(i+1)+'  '+method+' '+route+'　次数 '+b.count+' → '+a.count+
+    '　失败 '+b.errors+' → '+a.errors+'　P50 '+b.p50+' → '+a.p50+' ms').join('\n')
+  $('missing').textContent=base?'仅在基线中出现的请求（'+state.missing.length+'）':'添加正常日志作为基线'
+  $('absent').textContent=state.missing.map(r=>[r.origin,r.route,r.method,r.status,r.ms+' ms'].join('   ')).join('\n')||'暂无记录'
+  render()
+}
+function refreshSummary(){
+  const s=stats(state.rows)
+  const count=fn=>state.rows.filter(fn).length
+  const gql=count(r=>r.protocol==='GraphQL')
+  $('quality').textContent=[
+    base?'已配对 '+count(r=>r.reference)+' / '+s.count+'　上下文一致 '+count(r=>r.match==='上下文一致')+'　待复核 '+count(r=>r.match==='待复核')+'　路由推断 '+count(r=>r.match==='路由推断'):'',
+    gql?'GraphQL 可判读正文 '+count(r=>r.known)+' / '+gql+'　业务错误 '+count(r=>r.business):'',
+    Object.keys(profile).length?'配置已启用 · OpenAPI 命中 '+count(r=>r.protocol==='OpenAPI'):''
+  ].filter(Boolean).join('　｜　')
+  $('findings').textContent=findings(state.rows)
+  $('stats').innerHTML=[['总请求',s.count,''],['失败请求',s.errors,'bad'],['较基线变慢',base?s.slow:'—','slow'],['P95 耗时',s.p95+' ms','']].map(([k,v,c])=>'<div class="'+c+'">'+k+'<strong>'+v+'</strong></div>').join('')
+}
+function matches() {
+  const q=$('search').value.trim().toUpperCase()
+  return state.rows.filter(r=>(filter==='全部'||r.labels.includes(filter))&&[r.origin,r.route,r.method,r.status].join(' ').includes(q))
+}
+function audit() {
+  const s=stats(chosen())
+  $('audit').innerHTML=line('已选请求',s.count+' / '+state.rows.length)+
+    ['移除请求及响应头','移除 Cookie 项','移除查询参数','移除正文块'].map((k,i)=>line(k,s.removed[i])).join('')
+  $('preview').disabled=$('download').disabled=!s.count
+}
+function detail() {
+  const r=active
+  if(!r){$('detail').textContent='没有符合条件的请求';return}
+  const b=r.reference
+  $('detail').innerHTML='<h2>'+r.method+' '+r.origin+' / '+r.route+'</h2>'+
+    line('状态码',(b?b.status+' → ':'')+r.status)+line('耗时',(b?b.ms+' → ':'')+r.ms+' ms')+
+    (r.evidence?line('可用线索',['步骤','来源','调用栈','父请求'].filter((_,i)=>r.evidence&(1<<i)).join(' · ')):'')+(b?line('基线 → 当前序号',(b.index+1)+' → '+(r.index+1)):'')+line('协议 / 匹配',r.protocol+' · '+r.match)+line('相对开始时间','+'+r.start+' ms')+'<p>'+(r.labels.join(' · ')||'未触发异常规则')+
+    (r.driver?'<br>分段最大增幅　'+r.driver:'')+'</p><button id="local">仅本地查看原路径</button>'
+  $('local').onclick=()=>{
+    const u=new URL(raw.log.entries[r.index].request.url)
+    popup('仅在本机查看','请勿将此窗口截图外发。查询参数和用户信息已省略。\n\n'+(u.origin==='null'?'非标准来源，已隐藏':u.origin+u.pathname))
+  }
+  if(r.candidate){
+    const button=document.createElement('button')
+    button.textContent='复核候选'
+    button.style.marginLeft='5px'
+    $('detail').append(button)
+    button.onclick=()=>{
+      const context=(doc,item)=>{
+        const entry=doc.log.entries[item.index]
+        const url=new URL(entry.request.url)
+        return ['记录序号 '+(item.index+1),entry.startedDateTime,url.origin==='null'?'隐藏来源':url.origin+url.pathname,
+          item.method+'　'+item.status+'　'+item.ms+' ms'].join('\n')
+      }
+      popup('候选配对 · 仅本机可见','同组存在歧义。请结合操作顺序核实，无法确认时直接关闭。\n\n基线\n'+context(base,r.candidate)+'\n\n当前\n'+context(raw,r))
+      const accept=document.createElement('button')
+      accept.className='primary'
+      accept.textContent='确认属于同一次操作'
+      $('modal').append(accept)
+      accept.onclick=()=>{confirmPair(r);$('modal').close();refreshSummary();render()}
+      $('modal').addEventListener('close',()=>accept.remove(),{once:true})
+    }
+  }
+}
+function render() {
+  $('filters').replaceChildren()
+  for(const label of ['全部','失败','变慢','业务错误','待复核','状态变化','重复','新增']) {
+    const b=document.createElement('button')
+    b.textContent=label;b.className=filter===label?'on':''
+    b.onclick=()=>{filter=label;visible=100;render()}
+    $('filters').append(b)
+  }
+  const list=matches()
+  if(!list.includes(active)) active=list[0]
+  const end=state.rows.reduce((max,r)=>Math.max(max,r.start+r.ms),1)
+  $('rows').replaceChildren()
+  for(const r of list.slice(0,visible)) {
+    const tr=document.createElement('tr')
+    const slow=r.labels.includes('变慢')
+    tr.className=(failed(r)?'error':slow?'late':'')+(r===active?' active':'')
+    tr.innerHTML='<td><input type="checkbox" aria-label="选择第 '+(r.index+1)+' 条"></td><td><button>'+r.origin+' / '+r.route+'</button></td><td>'+r.method+'</td><td class="'+(failed(r)?'bad':'')+'">'+r.status+'</td><td><i></i></td><td class="'+(slow?'slow':'')+'">'+r.ms+' ms</td>'
+    const bar=tr.querySelector('i')
+    bar.style.marginLeft=Math.min(99,r.start/end*100)+'%'
+    bar.style.width=Math.max(1,r.ms/end*100)+'%'
+    const box=tr.querySelector('input')
+    box.checked=selected.has(r)
+    box.onchange=()=>{if(box.checked) selected.add(r);else selected.delete(r);audit()}
+    tr.onclick=e=>{
+      if(e.target===box)return
+      active=r
+      $('rows').querySelector('.active')?.classList.remove('active')
+      tr.classList.add('active');detail()
+    }
+    $('rows').append(tr)
+  }
+  $('more').textContent='匹配 '+list.length+' 条　·　筛选不影响导出范围　'
+  if(list.length>visible) {
+    const b=document.createElement('button');b.textContent='再显示 100 条'
+    b.onclick=()=>{visible+=100;render()};$('more').append(b)
+  }
+  detail();audit()
+}
+function pick(type){kind=type;$('file').value='';$('file').click()}
+async function openFile(file,type) {
+  if(!file)return
+  const id=++version
+  try {
+    ensure(file.size<=limit,'文件超过 32 MiB，请先缩短录制时间。')
+    const doc=parse(await file.text())
+    if(id!==version)return
+    if(type==='config'){
+      if(!doc||Array.isArray(doc)||typeof doc!=='object'||!['paths','services','queryKeys'].some(k=>Object.hasOwn(doc,k)))throw Error('请选择 OpenAPI 或 TraceLoom 项目 JSON。')
+      configure(doc)
+      profile=doc
+      $('config').textContent='移除项目配置'
+      if(raw)install(raw,base,sample)
+    }else if(type==='check')popup('验证通过',verify(doc)+' 条记录符合 TraceLoom 导出结构。仍需人工判断业务敏感性。')
+    else if(type==='base')install(raw,doc,false)
+    else install(doc,null,false)
+  }catch(e){$('alert').textContent='操作失败，之前的数据保持不变。'+e.message}
+}
+$('file').onchange=e=>openFile(e.target.files[0],kind)
+document.ondragover=e=>e.preventDefault()
+document.ondrop=e=>{e.preventDefault();if(!$('modal').open)openFile(e.dataTransfer.files[0],'current')}
+$('config').onclick=()=>{
+  if(!Object.keys(profile).length)return pick('config')
+  profile={};$('config').textContent='导入项目配置'
+  if(raw)install(raw,base,sample)
+}
+$('current').onclick=()=>pick('current')
+$('baseline').onclick=()=>{if(base){version++;install(raw,null,sample)}else pick('base')}
+$('check').onclick=()=>pick('check')
+$('search').oninput=()=>{visible=100;render()}
+$('select').onclick=()=>{for(const r of matches())selected.add(r);render()}
+$('exclude').onclick=()=>{for(const r of matches())selected.delete(r);render()}
+$('focus').onclick=()=>{
+  const set=new Set(state.rows.filter((r,i,a)=>signal(r)||(i&&signal(a[i-1]))||(a[i+1]&&signal(a[i+1]))))
+  if(!set.size)return popup('没有异常请求','未找到失败、状态变化或明显变慢的请求，已保留原选择。')
+  selected=set;render()
+}
+function saveFile(name,text) {
+  const a=document.createElement('a')
+  a.href=URL.createObjectURL(new Blob([text],{type:'application/octet-stream'}))
+  a.download=name;a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),15000)
+}
+$('download').onclick=()=>{
+  try{saveFile('trace.clean.har',JSON.stringify(project(chosen()),null,2))}
+  catch{$('alert').textContent='结构校验失败，已停止导出。'}
+}
+$('preview').onclick=()=>popup('脱敏摘要 · 导出预览',markdown(chosen()),true)
+$('save').onclick=()=>saveFile('trace.md',$('body').textContent)
+$('modal').onclose=()=>{$('body').textContent=''}
+$('reset').onclick=()=>{
+  version++;profile={};$('config').textContent='导入项目配置';raw=base=state=active=selected=null
+  $('board').hidden=true;$('empty').hidden=false;$('baseline').disabled=true
+  $('source').textContent='等待导入';$('alert').textContent=''
+  $('file').value='';$('search').value=''
+  for(const id of ['stats','rows','detail','absent','audit','filters','more','findings','quality','groupCount','groupStats'])$(id).replaceChildren()
+}
+$('help').onclick=()=>popup('从录制到分享',[
+  '1　打开浏览器开发者工具的 Network（网络），复现故障后导出 HAR。优先使用浏览器自带的脱敏导出。',
+  '2　先导入故障日志，再添加正常基线。更换故障日志会重置基线和选择。优先匹配相同路径、分页和操作特征。可导入 OpenAPI JSON 或项目配置。标记待复核的配对需要人工检查。',
+  '在乱序演示中，基线第 9 条对应当前第 6 条。点击记录查看线索类别。手动步骤请在每次操作前标记，两个录制流程要保持一致。',
+  '3　红色表示状态 0 或 ≥400。橙色表示较基线增加至少 200 ms 且达到 1.5 倍。重复出现不代表一定重试。所有耗时取整到 10 ms。',
+  '4　勾选需要分享的请求。筛选只改变视图。摘要包含选中请求的基线对比，HAR 仅含选中故障请求的合成记录。原始路径、头部和正文均不写入。',
+  '5　发布前人工复核。结构验证不能证明匿名性。请勿上传原始文件。'
+].join('\n\n'))
+$('ctxDemo').onclick=()=>{version++;install(contextDemo(),contextDemo(true),true)}
+$('demo').onclick=()=>{version++;install(demo(),demo(true),true)}
+$('demo').click()
+</script></html>

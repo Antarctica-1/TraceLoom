@@ -1,0 +1,44 @@
+{
+  "browser": "154.0.8037.58",
+  "report": [
+    {
+      "name": "fastify",
+      "version": "5.12.10",
+      "eligible": 24,
+      "before": {
+        "automatic": 0,
+        "correct": 0
+      },
+      "after": {
+        "automatic": 24,
+        "correct": 24
+      }
+    },
+    {
+      "name": "hono",
+      "version": "4.13.28",
+      "eligible": 24,
+      "before": {
+        "automatic": 0,
+        "correct": 0
+      },
+      "after": {
+        "automatic": 24,
+        "correct": 24
+      }
+    },
+    {
+      "name": "vite",
+      "version": "7.3.8",
+      "eligible": 24,
+      "before": {
+        "automatic": 0,
+        "correct": 0
+      },
+      "after": {
+        "automatic": 24,
+        "correct": 24
+      }
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+name: checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node build.js
+      - run: npm test
+      - run: node tools/preflight.js
+      - run: npm run evaluate
+      - run: git diff --exit-code -- TraceLoom.html extension examples eval/results.json eval/results.md eval/mixed-result.json eval/context-result.json
+  integration:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --prefix eval --ignore-scripts --no-audit
+      - run: npm run integration
+      - run: node eval/extension.cjs
