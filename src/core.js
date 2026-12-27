@@ -84,7 +84,7 @@ export function analyze(current,base=null,config={}) {
   const inspect=configure(config)
   const ids={origins:new Map(),routes:new Map(),contexts:new Map()}
   const rows=scan(current,ids,inspect), before=base?scan(base,ids,inspect):[]
-  const {matches,missing}=align(rows,before)
+  const {matches,missing}=align(rows,before,config.allowExpansion===true)
   const seen=new Map()
   const key=r=>r.method+' '+r.route
   for (const row of rows) {
@@ -132,7 +132,7 @@ function entry(r,start) {
     cache:{},timings:{send:0,wait:r.ms,receive:0}
   }
 }
-const archive=entries=>({log:{version:'1.2',creator:{name:'TraceLoom',version:'0.5.1'},entries}})
+const archive=entries=>({log:{version:'1.2',creator:{name:'TraceLoom',version:'0.5.3'},entries}})
 export function project(rows) {
   ensure(rows.length,'请至少选择一条请求。')
   const result=archive(rows.map(r=>entry(r,r.start-rows[0].start)))

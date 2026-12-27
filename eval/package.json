@@ -4,12 +4,16 @@
   "type": "module",
   "dependencies": {
     "@hono/node-server": "1.19.20",
+    "axios": "1.23.0",
     "express": "4.22.3",
     "fastify": "5.12.10",
     "graphql": "16.11.0",
     "hono": "4.13.28",
+    "jquery": "4.1.0",
     "json-server": "0.17.4",
+    "ky": "2.3.0",
     "playwright-core": "1.60.0",
+    "superagent": "10.4.2",
     "vite": "7.3.8"
   }
 }
