@@ -11,6 +11,8 @@ function sourcePath(value) {
     return ['http:','https:'].includes(parsed.protocol)?parsed.origin+parsed.pathname:''
   }catch{return ''}
 }
+// Temporary evidence never becomes an enumerable part of a row.
+const parts=new WeakMap()
 export function contextFor(rows,entries,lookup){
   if(!entries.some(e=>e._initiator||e._traceloomOperation))return
   const byId=new Map(),counts=new Map()
@@ -45,11 +47,12 @@ export function contextFor(rows,entries,lookup){
     const fields=[operation,source,frames.length?frames:null,edge]
     r.evidence=fields.reduce((n,v,i)=>v?n|(1<<i):n,0)
     r.context=r.evidence?intern(JSON.stringify(fields)):0
+    if(r.context)parts.set(r,fields.map(v=>v?intern('field:'+JSON.stringify(v)):0))
   }
 }
 
-// Only promote an exact one-to-one signature within an already equivalent
-// request group. All siblings must provide the same types of evidence.
+// A projection is safe only when every sibling has the common fields.
+// Missing observations never count as a distinguishing value.
 export function reserveContext(a,b,bind){
   if(!a.some(r=>r.context)||!b.some(r=>r.context))return
   const buckets=new Map()
@@ -60,20 +63,36 @@ export function reserveContext(a,b,bind){
   for(const group of buckets.values()){
     const left=group.a,right=group.b
     if(!left.length||!right.length||Math.max(left.length,right.length)<2)continue
-    const mask=left[0].evidence
-    if(!mask||[...left,...right].some(r=>r.evidence!==mask||r.unresolved))continue
+    const both=left.concat(right)
+    const mask=both.reduce((m,r)=>m&r.evidence,15)
+    if(!mask||both.some(r=>r.unresolved))continue
+    const partial=both.some(r=>r.evidence!==mask)
+    // Require a parent or operation + source for degraded captures.
+    if(partial&&!(mask&8)&&(mask&3)!==3)continue
+    function signature(r){
+      if(!partial)return r.context
+      return parts.get(r).map((v,i)=>mask&(1<<i)?v:0).join(':')
+    }
     // A dropped and a newly created generic poll can share one call site.
     // Preserve the candidate for review without asserting an automatic match.
     const reliable=(mask&8)||left.every(r=>r.anchored)&&right.every(r=>r.anchored)
     const unique=list=>{
       const map=new Map()
-      for(const r of list)map.set(r.context,map.has(r.context)?null:r)
+      for(const r of list){
+        const key=signature(r)
+        map.set(key,map.has(key)?null:r)
+      }
       return map
     }
     const prior=unique(right)
     for(const [key,r] of unique(left)){
       const ref=prior.get(key)
-      if(r&&ref)bind(r,ref,reliable?'上下文一致':'待复核')
+      if(!r||!ref)continue
+      if(partial&&parts.get(r).some((v,i)=>{
+        const other=parts.get(ref)[i]
+        return v&&other&&v!==other
+      }))continue
+      bind(r,ref,reliable?'上下文一致':'待复核')
     }
   }
 }
