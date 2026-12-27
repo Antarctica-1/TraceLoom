@@ -1,5 +1,9 @@
 # TraceLoom — compare two browser sessions locally
 
+[Live demo](https://antarctica-1.github.io/TraceLoom/) · [Offline release](https://github.com/Antarctica-1/TraceLoom/releases/tag/v0.6.0)
+
+Use synthetic examples online. Use the verified local file for real logs.
+
 Which request failed after the last change? Open TraceLoom.html from a source checkout. No sign-in or server is required. English is the default. Switch to Chinese in the header. Local mode shows real paths. Mask the view before taking screenshots. Never share the private path map.
 
 1. Select Session retries, then Failed. Request R007 changed from HTTP 200 to 503. This observation alone cannot establish the cause of the surrounding failures.

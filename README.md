@@ -2,11 +2,13 @@
 
 **同一个操作，昨天只用 90 ms，今天为什么等了 1120 ms 还报错？** 把两次浏览器日志放在一起，比较状态码、耗时和重复请求。要请同事或 AI 帮忙时，先把接口地址换成编号，再复制带排查问题的摘要。
 
-[下载单文件 HTML](https://github.com/Antarctica-1/TraceLoom/raw/refs/heads/main/TraceLoom.html) · [English guide](docs/en.md) · [反馈问题](https://github.com/Antarctica-1/TraceLoom/issues/new/choose) · [![Checks including synthetic secret tests](https://github.com/Antarctica-1/TraceLoom/actions/workflows/test.yml/badge.svg)](https://github.com/Antarctica-1/TraceLoom/actions/workflows/test.yml)
+[立即体验 · 中文](https://antarctica-1.github.io/TraceLoom/?lang=zh) · [Live demo](https://antarctica-1.github.io/TraceLoom/) · [下载单文件 HTML](https://github.com/Antarctica-1/TraceLoom/raw/refs/heads/main/TraceLoom.html) · [English guide](docs/en.md) · [反馈问题](https://github.com/Antarctica-1/TraceLoom/issues/new/choose) · [![Checks including synthetic secret tests](https://github.com/Antarctica-1/TraceLoom/actions/workflows/test.yml/badge.svg)](https://github.com/Antarctica-1/TraceLoom/actions/workflows/test.yml)
 
 ![Search an order path, mask identifiers and copy the AI brief](docs/walkthrough.gif)
 
 **0.6.0 免安装试用**　保存 HTML 后用 Edge 打开，点右上角「中文」。内置合成日志，不用提供自己的数据。搜索 /orders，点「切换脱敏预览」，再点「预览 AI 摘要」。也可以试试「GraphQL 200 暗错」，看看为什么请求成功却没拿到数据。
+
+在线演示由 GitHub Pages 托管，打开网页会访问 GitHub。请用合成示例体验。处理真实日志时，建议下载并核对 [Release 校验和](https://github.com/Antarctica-1/TraceLoom/releases/tag/v0.6.0)，在可信设备上离线打开。
 
 **分享前**　本机视图会显示真实路径。切换脱敏预览后再截图。全选时摘要包含基线独有请求与重复组，部分勾选时只输出所选请求。对照表 DO-NOT-SHARE.local.json 含真实地址，仅留在自己电脑。时序和行为仍可能识别业务，复制后请检查再发送。工具不会直接调用 AI。
 
