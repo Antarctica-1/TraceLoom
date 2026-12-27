@@ -19,7 +19,7 @@ try {
   else if(['clean','report','gate'].includes(cmd)&&input&&out&&!more.length){
     const data=analyze(load(input),base?load(base):null,config)
     const s=stats(data.rows)
-    writeFileSync(out,cmd==='clean'?JSON.stringify(project(data.rows)):markdown(data.rows),{flag:'wx'})
+    writeFileSync(out,cmd==='clean'?JSON.stringify(project(data.rows)):markdown(data.rows,data),{flag:'wx'})
     console.log(JSON.stringify({...s,contextPairs:data.rows.filter(r=>r.match==='上下文一致').length,repeatedGroups:data.groups.length,missing:data.missing.length,review:data.rows.filter(r=>r.match==='待复核').length,
       inferred:data.rows.filter(r=>r.match==='路由推断').length,expansion:data.rows.filter(r=>r.match==='增量推断').length,business:data.rows.filter(r=>r.business).length}))
     if(cmd==='gate' && (s.errors||s.slow)) process.exitCode=1

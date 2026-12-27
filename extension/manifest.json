@@ -1,7 +1,7 @@
 {
   "manifest_version":3,
   "name":"TraceLoom · 网络故障工作台",
-  "version":"0.5.3",
+  "version":"0.6.0",
   "description":"在开发者工具内手动采集两段网络记录，离线对比与脱敏导出。",
   "devtools_page":"devtools.html",
   "icons":{"16":"icon16.png","32":"icon32.png","48":"icon48.png","128":"icon128.png"},

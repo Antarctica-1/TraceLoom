@@ -8,6 +8,18 @@ const bucket = n => Math.round(n/10)*10
 const day = 86400000
 // TLS is a subset of connect in HAR. Do not double-count it.
 const phases={blocked:'排队',dns:'DNS',connect:'连接',send:'发送',wait:'等待响应',receive:'接收'}
+const bands=['0 B','<1 KiB','1–99 KiB','100 KiB–1 MiB','>1 MiB']
+function band(n){
+  if(!Number.isSafeInteger(n)||n<0)return null
+  return bands[n===0?0:n<1024?1:n<102400?2:n<=1048576?3:4]
+}
+function resource(e,url){
+  const type=String(e._resourceType??'').toLowerCase()
+  const mime=String(e.response.content?.mimeType??'').toLowerCase()
+  if(['xhr','fetch'].includes(type)||/json|graphql/.test(mime)||/\/graphql\/?$/i.test(url.pathname))return 'API'
+  if(['script','stylesheet','image','font','media'].includes(type)||/^(image|font|video|audio)\/|javascript|text\/css/.test(mime)||/\.(css|m?js|woff2?|ttf|ico|png|svg|jpe?g|gif|webp|avif)$/i.test(url.pathname))return 'static'
+  return /\/(api|v\d+)(\/|$)/i.test(url.pathname)?'API':'other'
+}
 function split(t) {
   return Object.keys(phases).map(k=>Number.isFinite(t?.[k])&&t[k]>=0&&t[k]<=day?bucket(t[k]):null)
 }
@@ -51,7 +63,7 @@ function scan(input,aliases,inspect) {
     const removed=[size(req.headers)+size(res.headers),size(req.cookies)+size(res.cookies),
       Math.max(url.searchParams.size,size(req.queryString)),
       Number(req.postData!=null)+Number(res.content?.text!=null)]
-    return {...features,context:0,evidence:0,origin,route,method,status:res.status,start:Date.parse(e.startedDateTime),
+    return {...features,resource:resource(e,url),sizeBand:band(res.content?.size),context:0,evidence:0,origin,route,method,status:res.status,start:Date.parse(e.startedDateTime),
       ms:bucket(Math.max(0,e.time)),removed,index:i,
       parts:split(input.log.creator?.name==='TraceLoom'?null:e.timings)}
   }).sort((a,b)=>a.start-b.start)
@@ -122,8 +134,8 @@ function repeated(rows,before){
       method:g.method,route:g.route,before:summarize(g.before),after:summarize(g.after)
     }))
 }
-function entry(r,start) {
-  return {
+function entry(r,start,extra=false) {
+  const out={
     startedDateTime:new Date(epoch+start).toISOString(),time:r.ms,
     request:{method:r.method,url:'https://'+r.origin.toLowerCase()+'.invalid/'+r.route,
       httpVersion:'HTTP/1.1',cookies:[],headers:[],queryString:[],headersSize:-1,bodySize:-1},
@@ -131,11 +143,18 @@ function entry(r,start) {
       content:{size:0,mimeType:'application/octet-stream'},redirectURL:'',headersSize:-1,bodySize:-1},
     cache:{},timings:{send:0,wait:r.ms,receive:0}
   }
+  if(extra){
+    // Independently rounded phases need not sum to the rounded total.
+    out._traceLoom={phases:r.parts,size:r.sizeBand}
+    if(r.parts.slice(3).every(x=>x!==null)&&r.parts.reduce((a,b)=>a+(b??0),0)===r.ms)
+      out.timings=Object.fromEntries(Object.keys(phases).map((k,i)=>[k,r.parts[i]??-1]))
+  }
+  return out
 }
-const archive=entries=>({log:{version:'1.2',creator:{name:'TraceLoom',version:'0.5.3'},entries}})
-export function project(rows) {
+const archive=entries=>({log:{version:'1.2',creator:{name:'TraceLoom',version:'0.6.0'},entries}})
+export function project(rows,extra=false) {
   ensure(rows.length,'请至少选择一条请求。')
-  const result=archive(rows.map(r=>entry(r,r.start-rows[0].start)))
+  const result=archive(rows.map(r=>entry(r,r.start-rows[0].start,extra)))
   verify(result)
   return result
 }
@@ -150,7 +169,9 @@ export function verify(doc) {
   const entries=doc?.log?.entries
   ensure(Array.isArray(entries)&&entries.length>0&&entries.length<=20000)
   const template=archive(entries)
-  if(['0.2.0','0.3.0','0.4.0'].includes(doc.log.creator?.version))template.log.creator.version=doc.log.creator.version
+  const version=doc.log.creator?.version
+  ensure(typeof version==='string'&&/^0\.[2-6]\.(0|[1-9]\d{0,2})$/.test(version))
+  template.log.creator.version=version
   ensure(exact(doc,template))
   let last=0
   for(const [i,e] of entries.entries()) {
@@ -159,7 +180,11 @@ export function verify(doc) {
     const start=Date.parse(e?.startedDateTime)-epoch
     ensure(match&&verbs.includes(method)&&Number.isInteger(status)&&status>=0&&status<=599)
     ensure(Number.isInteger(ms)&&ms>=0&&ms<=day&&ms%10===0&&start>=last&&start<=day&&start%10===0&&(i||start===0))
-    ensure(exact(e,entry({method,status,ms,origin:'S'+match[1],route:match[2]},start)))
+    const extra=Object.hasOwn(e,'_traceLoom')
+    const {phases:parts,size:sizeBand}=e._traceLoom??{}
+    if(extra)ensure(version.startsWith('0.6.')&&Array.isArray(parts)&&parts.length===6&&
+      parts.every(v=>v===null||Number.isInteger(v)&&v>=0&&v<=day&&v%10===0)&&(sizeBand===null||bands.includes(sizeBand)))
+    ensure(exact(e,entry({method,status,ms,parts,sizeBand,origin:'S'+match[1],route:match[2]},start,extra)))
     last=start
   }
   return entries.length
@@ -172,24 +197,39 @@ export function stats(rows) {
 }
 export function findings(rows) {
   const counts=new Map()
-  let slowest=null
+  const slow=new Map()
   for(const r of rows) {
     if(failed(r)){
       const k=r.method+' '+r.origin+'/'+r.route+' 返回 '+r.status+(r.business?'（业务错误）':'')
       counts.set(k,(counts.get(k)||0)+1)
     }
-    if(r.labels.includes('变慢')&&(!slowest||r.ms-r.reference.ms>slowest.ms-slowest.reference.ms)) slowest=r
+    if(r.labels.includes('变慢')){
+      const key=r.method+' '+r.origin+'/'+r.route
+      const prev=slow.get(key)
+      if(!prev||r.ms-r.reference.ms>prev.ms-prev.reference.ms)slow.set(key,r)
+    }
   }
-  const top=[...counts].sort((a,b)=>b[1]-a[1])[0]
-  const notes=[]
-  if(top) notes.push(top[0]+' 共 '+top[1]+' 次')
-  if(slowest) notes.push(slowest.route+' 耗时增加 '+(slowest.ms-slowest.reference.ms)+' ms'+
-    (slowest.driver?'，可比分段中增幅最大的是'+slowest.driver:''))
+  const notes=[...counts].sort((a,b)=>b[1]-a[1]).map(([key,n])=>key+' 共 '+n+' 次')
+  for(const [key,r] of [...slow].sort((a,b)=>(b[1].ms-b[1].reference.ms)-(a[1].ms-a[1].reference.ms)))
+    notes.push(key+' 耗时增加 '+(r.ms-r.reference.ms)+' ms'+(r.driver?'，可比分段中增幅最大的是'+r.driver:''))
   return notes.join('。')
 }
-export function markdown(rows) {
+export function markdown(rows,analysis=null,extra=false) {
   const s=stats(rows)
   ensure(rows.length,'没有选中请求')
+  const full=analysis&&rows.length===analysis.rows.length&&rows.every((r,i)=>analysis.rows[i]===r)
+  const context=[]
+  if(full&&analysis.compared){
+    context.push('## 重复请求组（基线 → 当前）')
+    for(const g of analysis.groups){
+      const {before:b,after:a}=g
+      context.push('- '+g.method+' '+g.route+'　次数 '+b.count+' → '+a.count+'　失败 '+b.errors+' → '+a.errors+'　P50 '+b.p50+' → '+a.p50+' ms')
+    }
+    context.push('','## 仅在基线中出现的请求（'+analysis.missing.length+'）',
+      ...analysis.missing.map(r=>'- '+r.method+' '+r.origin+'/'+r.route+' '+r.status+' '+r.ms+' ms'))
+  }
+  if(extra)context.push('','## 分段耗时 ms（排队 / DNS / 连接 / 发送 / 等待响应 / 接收）',
+    ...rows.map((r,i)=>'- #'+(i+1)+' '+r.route+' '+r.parts.map(v=>v??'—').join(' / ')+' · '+(r.sizeBand??'—')))
   return ['# TraceLoom · 网络故障摘要','',
     s.count+' 条请求，失败 '+s.errors+' 条，变慢 '+s.slow+' 条，P95 耗时 '+s.p95+' ms。',
     findings(rows),'仅包含选中请求。时间按 10 ms 取整。重复请求不一定代表重试。','',
@@ -197,5 +237,6 @@ export function markdown(rows) {
     '|---:|---|---|---|---|---|',
     ...rows.map(r=>'| '+[r.start-rows[0].start,r.origin+' / '+r.route,r.method,
       (r.reference?.status??'—')+' → '+r.status,(r.reference?.ms??'—')+' → '+r.ms,(r.labels.join('、')||'—')+' '+(r.driver||'')+(r.labels.includes(r.match)?'':' '+r.match)].join(' | ')+' |'),
-    '','请分析可观察到的故障顺序，区分证据和假设，列出下一步应在本地检查的项目。'].join('\n')
+    '',...context,'','## 排查提示',
+    '请按时间梳理故障，引用请求编号和耗时变化。区分证据和假设，不把重复请求直接判为重试。优先列出值得在本机验证的三个原因和验证步骤，不要求提供密钥或原始日志。'].join('\n')
 }

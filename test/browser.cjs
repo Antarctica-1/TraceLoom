@@ -47,7 +47,7 @@ const assert=require('node:assert/strict')
   }
   await page.click('.close')
   await load('check','output.har')
-  await page.waitForSelector('#subject:has-text("验证通过")',{timeout:4000})
+  await page.waitForSelector('#subject:has-text("Verified")',{timeout:4000})
   assert.deepEqual(errors,[])
   console.log('PASS '+browser.version()+' recorded pair, status change, HAR + Markdown, local-only, revalidation')
  } finally {await browser.close()}

@@ -46,3 +46,14 @@ export function contextDemo(base=false){
   }
   return {log}
 }
+
+export function gqlDemo(base=false){
+  const doc=demo(true)
+  const e=doc.log.entries[5]
+  e.request.url='https://api.example.invalid/graphql'
+  e.request.method='POST'
+  e.request.postData={mimeType:'application/json',text:JSON.stringify({operationName:'Orders',query:'query Orders { orders { id } }'})}
+  e.response.content={mimeType:'application/json',text:JSON.stringify(base?{data:{orders:[]}}:{errors:[{message:'Synthetic timeout'}]})}
+  if(!base)doc.log.entries.pop()
+  return doc
+}

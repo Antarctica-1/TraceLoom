@@ -17,7 +17,7 @@ function setupRecorder(network) {
     $('step').disabled=true
     $('step').textContent='标记第 1 步'
     $('rec').textContent='开始录制'
-    for(const id of ['role','snapshot','current','baseline','demo','ctxDemo','config'])$(id).disabled=false
+    for(const id of ['role','snapshot','current','baseline','demo','ctxDemo','growthDemo','gqlDemo','config'])$(id).disabled=false
     $('baseline').disabled=!raw
   }
   function abort(){stop();note('记录已取消，本次未导入。')}
@@ -28,11 +28,11 @@ function setupRecorder(network) {
     const names=xs=>Array.isArray(xs)?xs.map(()=>({})):[]
     // Do not request response bodies or copy header values from DevTools.
     const marker=markers.findLastIndex(t=>t<=Date.parse(e.startedDateTime))
-    const row={_requestId:e._requestId,_initiator:e._initiator,
+    const row={_resourceType:e._resourceType,_requestId:e._requestId,_initiator:e._initiator,
       _traceloomOperation:marker<0?undefined:String(marker+1),startedDateTime:e.startedDateTime,time:e.time,timings:e.timings,
       request:{url:req.url,method:req.method,headers:names(req.headers),cookies:names(req.cookies),
         postData:req.postData?{mimeType:req.postData.mimeType,text:req.postData.text}:undefined},
-      response:{status:res.status,headers:names(res.headers),cookies:names(res.cookies)}}
+      response:{content:{mimeType:res.content?.mimeType,size:res.content?.size},status:res.status,headers:names(res.headers),cookies:names(res.cookies)}}
     bytes+=encoder.encode(JSON.stringify(row)).length+1
     if(bytes>limit||entries.length>=20000)throw Error()
     entries.push(row)
@@ -61,7 +61,7 @@ function setupRecorder(network) {
   }
   function start(){
     entries=[];bytes=32
-    for(const id of ['role','snapshot','current','baseline','demo','ctxDemo','config'])$(id).disabled=true
+    for(const id of ['role','snapshot','current','baseline','demo','ctxDemo','growthDemo','gqlDemo','config'])$(id).disabled=true
     $('rec').textContent='结束并导入'
     note('录制中 · 0 条')
   }

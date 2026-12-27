@@ -3,21 +3,43 @@ import {reserveContext} from './context.js'
 // Only integers, fixed labels and booleans reach the analysis result.
 export function configure(config={}) {
   const {services=[],queryKeys=null,paths={}}=config
-  const check=ok=>{if(!ok)throw Error('项目配置无效，请检查 services、queryKeys 和 paths。')}
+  let field='services (≤100 groups)'
+  const check=ok=>{if(!ok)throw Error('项目配置无效 / Invalid configuration: '+field)}
   check(Array.isArray(services)&&services.length<=100)
+  field='queryKeys (≤32 strings, ≤80 characters each)'
   check(queryKeys===null||Array.isArray(queryKeys)&&queryKeys.length<=32&&queryKeys.every(x=>typeof x==='string'&&x.length<=80))
+  field='paths (≤3000 paths)'
   check(paths&&typeof paths==='object'&&!Array.isArray(paths)&&Object.keys(paths).length<=3000)
   const origins=new Map(),tree=new Map(),identities=new Map(),hints=new Map()
   services.forEach((group,i)=>{
+    field='services['+i+'] (1–32 origins)'
     check(Array.isArray(group)&&group.length&&group.length<=32)
-    for(const value of group){
+    for(const [j,value] of group.entries()){
+      field='services['+i+']['+j+'] (unique HTTP origin, no trailing slash)'
       check(typeof value==='string'&&/^https?:\/\//.test(value)&&URL.canParse(value))
       const u=new URL(value)
       check(!origins.has(u.origin)&&u.origin===value)
       origins.set(u.origin,'@'+i)
     }
   })
-  for(const pattern of Object.keys(paths)){
+  const servers=config.servers??[{url:config.basePath??'/'}]
+  field='servers (≤64 URLs)'
+  check(Array.isArray(servers)&&servers.length<=64)
+  const prefixes=(servers.length?servers:[{url:'/'}]).map((server,i)=>{
+    field=config.servers?'servers['+i+'].url':'basePath'
+    check(typeof server?.url==='string'&&server.url.length<=2048)
+    const path=server.url.replace(/\{([^{}]+)\}/g,(_,key)=>{
+      const value=server.variables?.[key]?.default
+      check(typeof value==='string'&&value.length<=256)
+      return value
+    })
+    check(!/[?#{}\\]/.test(path)&&(/^https?:\/\//i.test(path)||/^\/(?!\/)/.test(path))&&URL.canParse(path,'https://local.invalid'))
+    const u=new URL(path,'https://local.invalid')
+    check(!u.username&&!u.password)
+    return {host:path.startsWith('/')?null:u.origin,prefix:u.pathname.replace(/\/$/,'')}
+  }).sort((a,b)=>b.prefix.length-a.prefix.length)
+  for(const [i,pattern] of Object.keys(paths).entries()){
+    field='paths #'+(i+1)+' (start with /, ≤1024 characters)'
     check(pattern.startsWith('/')&&pattern.length<=1024)
     let node=tree
     for(const seg of pattern.split('/').slice(1)){
@@ -37,7 +59,13 @@ export function configure(config={}) {
   }
   function inspect(url,req,res) {
     const origin=origins.get(url.origin)??(url.origin==='null'?url.protocol:url.origin)
-    const spec=lookup(url.pathname)
+    let spec=null
+    for(const {host,prefix} of prefixes){
+      if(host&&host!==url.origin)continue
+      if(url.pathname!==prefix&&!url.pathname.startsWith(prefix+'/'))continue
+      const hit=lookup(url.pathname.slice(prefix.length)||'/')
+      if(hit){spec=prefix+hit;break}
+    }
     const path=spec??url.pathname.split('/').map(s=>/^(?:\d+|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i.test(s)?':id':s).join('/')
     let op='',params=null,business=false,known=false
     const json=text=>{

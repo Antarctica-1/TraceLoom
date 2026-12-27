@@ -126,21 +126,43 @@ function singleAddition(after,before){
 // Only integers, fixed labels and booleans reach the analysis result.
 function configure(config={}) {
   const {services=[],queryKeys=null,paths={}}=config
-  const check=ok=>{if(!ok)throw Error('项目配置无效，请检查 services、queryKeys 和 paths。')}
+  let field='services (≤100 groups)'
+  const check=ok=>{if(!ok)throw Error('项目配置无效 / Invalid configuration: '+field)}
   check(Array.isArray(services)&&services.length<=100)
+  field='queryKeys (≤32 strings, ≤80 characters each)'
   check(queryKeys===null||Array.isArray(queryKeys)&&queryKeys.length<=32&&queryKeys.every(x=>typeof x==='string'&&x.length<=80))
+  field='paths (≤3000 paths)'
   check(paths&&typeof paths==='object'&&!Array.isArray(paths)&&Object.keys(paths).length<=3000)
   const origins=new Map(),tree=new Map(),identities=new Map(),hints=new Map()
   services.forEach((group,i)=>{
+    field='services['+i+'] (1–32 origins)'
     check(Array.isArray(group)&&group.length&&group.length<=32)
-    for(const value of group){
+    for(const [j,value] of group.entries()){
+      field='services['+i+']['+j+'] (unique HTTP origin, no trailing slash)'
       check(typeof value==='string'&&/^https?:\/\//.test(value)&&URL.canParse(value))
       const u=new URL(value)
       check(!origins.has(u.origin)&&u.origin===value)
       origins.set(u.origin,'@'+i)
     }
   })
-  for(const pattern of Object.keys(paths)){
+  const servers=config.servers??[{url:config.basePath??'/'}]
+  field='servers (≤64 URLs)'
+  check(Array.isArray(servers)&&servers.length<=64)
+  const prefixes=(servers.length?servers:[{url:'/'}]).map((server,i)=>{
+    field=config.servers?'servers['+i+'].url':'basePath'
+    check(typeof server?.url==='string'&&server.url.length<=2048)
+    const path=server.url.replace(/\{([^{}]+)\}/g,(_,key)=>{
+      const value=server.variables?.[key]?.default
+      check(typeof value==='string'&&value.length<=256)
+      return value
+    })
+    check(!/[?#{}\\]/.test(path)&&(/^https?:\/\//i.test(path)||/^\/(?!\/)/.test(path))&&URL.canParse(path,'https://local.invalid'))
+    const u=new URL(path,'https://local.invalid')
+    check(!u.username&&!u.password)
+    return {host:path.startsWith('/')?null:u.origin,prefix:u.pathname.replace(/\/$/,'')}
+  }).sort((a,b)=>b.prefix.length-a.prefix.length)
+  for(const [i,pattern] of Object.keys(paths).entries()){
+    field='paths #'+(i+1)+' (start with /, ≤1024 characters)'
     check(pattern.startsWith('/')&&pattern.length<=1024)
     let node=tree
     for(const seg of pattern.split('/').slice(1)){
@@ -160,7 +182,13 @@ function configure(config={}) {
   }
   function inspect(url,req,res) {
     const origin=origins.get(url.origin)??(url.origin==='null'?url.protocol:url.origin)
-    const spec=lookup(url.pathname)
+    let spec=null
+    for(const {host,prefix} of prefixes){
+      if(host&&host!==url.origin)continue
+      if(url.pathname!==prefix&&!url.pathname.startsWith(prefix+'/'))continue
+      const hit=lookup(url.pathname.slice(prefix.length)||'/')
+      if(hit){spec=prefix+hit;break}
+    }
     const path=spec??url.pathname.split('/').map(s=>/^(?:\d+|[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})$/i.test(s)?':id':s).join('/')
     let op='',params=null,business=false,known=false
     const json=text=>{
@@ -294,6 +322,18 @@ const bucket = n => Math.round(n/10)*10
 const day = 86400000
 // TLS is a subset of connect in HAR. Do not double-count it.
 const phases={blocked:'排队',dns:'DNS',connect:'连接',send:'发送',wait:'等待响应',receive:'接收'}
+const bands=['0 B','<1 KiB','1–99 KiB','100 KiB–1 MiB','>1 MiB']
+function band(n){
+  if(!Number.isSafeInteger(n)||n<0)return null
+  return bands[n===0?0:n<1024?1:n<102400?2:n<=1048576?3:4]
+}
+function resource(e,url){
+  const type=String(e._resourceType??'').toLowerCase()
+  const mime=String(e.response.content?.mimeType??'').toLowerCase()
+  if(['xhr','fetch'].includes(type)||/json|graphql/.test(mime)||/\/graphql\/?$/i.test(url.pathname))return 'API'
+  if(['script','stylesheet','image','font','media'].includes(type)||/^(image|font|video|audio)\/|javascript|text\/css/.test(mime)||/\.(css|m?js|woff2?|ttf|ico|png|svg|jpe?g|gif|webp|avif)$/i.test(url.pathname))return 'static'
+  return /\/(api|v\d+)(\/|$)/i.test(url.pathname)?'API':'other'
+}
 function split(t) {
   return Object.keys(phases).map(k=>Number.isFinite(t?.[k])&&t[k]>=0&&t[k]<=day?bucket(t[k]):null)
 }
@@ -337,7 +377,7 @@ function scan(input,aliases,inspect) {
     const removed=[size(req.headers)+size(res.headers),size(req.cookies)+size(res.cookies),
       Math.max(url.searchParams.size,size(req.queryString)),
       Number(req.postData!=null)+Number(res.content?.text!=null)]
-    return {...features,context:0,evidence:0,origin,route,method,status:res.status,start:Date.parse(e.startedDateTime),
+    return {...features,resource:resource(e,url),sizeBand:band(res.content?.size),context:0,evidence:0,origin,route,method,status:res.status,start:Date.parse(e.startedDateTime),
       ms:bucket(Math.max(0,e.time)),removed,index:i,
       parts:split(input.log.creator?.name==='TraceLoom'?null:e.timings)}
   }).sort((a,b)=>a.start-b.start)
@@ -408,8 +448,8 @@ function repeated(rows,before){
       method:g.method,route:g.route,before:summarize(g.before),after:summarize(g.after)
     }))
 }
-function entry(r,start) {
-  return {
+function entry(r,start,extra=false) {
+  const out={
     startedDateTime:new Date(epoch+start).toISOString(),time:r.ms,
     request:{method:r.method,url:'https://'+r.origin.toLowerCase()+'.invalid/'+r.route,
       httpVersion:'HTTP/1.1',cookies:[],headers:[],queryString:[],headersSize:-1,bodySize:-1},
@@ -417,11 +457,18 @@ function entry(r,start) {
       content:{size:0,mimeType:'application/octet-stream'},redirectURL:'',headersSize:-1,bodySize:-1},
     cache:{},timings:{send:0,wait:r.ms,receive:0}
   }
+  if(extra){
+    // Independently rounded phases need not sum to the rounded total.
+    out._traceLoom={phases:r.parts,size:r.sizeBand}
+    if(r.parts.slice(3).every(x=>x!==null)&&r.parts.reduce((a,b)=>a+(b??0),0)===r.ms)
+      out.timings=Object.fromEntries(Object.keys(phases).map((k,i)=>[k,r.parts[i]??-1]))
+  }
+  return out
 }
-const archive=entries=>({log:{version:'1.2',creator:{name:'TraceLoom',version:'0.5.3'},entries}})
-function project(rows) {
+const archive=entries=>({log:{version:'1.2',creator:{name:'TraceLoom',version:'0.6.0'},entries}})
+function project(rows,extra=false) {
   ensure(rows.length,'请至少选择一条请求。')
-  const result=archive(rows.map(r=>entry(r,r.start-rows[0].start)))
+  const result=archive(rows.map(r=>entry(r,r.start-rows[0].start,extra)))
   verify(result)
   return result
 }
@@ -436,7 +483,9 @@ function verify(doc) {
   const entries=doc?.log?.entries
   ensure(Array.isArray(entries)&&entries.length>0&&entries.length<=20000)
   const template=archive(entries)
-  if(['0.2.0','0.3.0','0.4.0'].includes(doc.log.creator?.version))template.log.creator.version=doc.log.creator.version
+  const version=doc.log.creator?.version
+  ensure(typeof version==='string'&&/^0\.[2-6]\.(0|[1-9]\d{0,2})$/.test(version))
+  template.log.creator.version=version
   ensure(exact(doc,template))
   let last=0
   for(const [i,e] of entries.entries()) {
@@ -445,7 +494,11 @@ function verify(doc) {
     const start=Date.parse(e?.startedDateTime)-epoch
     ensure(match&&verbs.includes(method)&&Number.isInteger(status)&&status>=0&&status<=599)
     ensure(Number.isInteger(ms)&&ms>=0&&ms<=day&&ms%10===0&&start>=last&&start<=day&&start%10===0&&(i||start===0))
-    ensure(exact(e,entry({method,status,ms,origin:'S'+match[1],route:match[2]},start)))
+    const extra=Object.hasOwn(e,'_traceLoom')
+    const {phases:parts,size:sizeBand}=e._traceLoom??{}
+    if(extra)ensure(version.startsWith('0.6.')&&Array.isArray(parts)&&parts.length===6&&
+      parts.every(v=>v===null||Number.isInteger(v)&&v>=0&&v<=day&&v%10===0)&&(sizeBand===null||bands.includes(sizeBand)))
+    ensure(exact(e,entry({method,status,ms,parts,sizeBand,origin:'S'+match[1],route:match[2]},start,extra)))
     last=start
   }
   return entries.length
@@ -458,24 +511,39 @@ function stats(rows) {
 }
 function findings(rows) {
   const counts=new Map()
-  let slowest=null
+  const slow=new Map()
   for(const r of rows) {
     if(failed(r)){
       const k=r.method+' '+r.origin+'/'+r.route+' 返回 '+r.status+(r.business?'（业务错误）':'')
       counts.set(k,(counts.get(k)||0)+1)
     }
-    if(r.labels.includes('变慢')&&(!slowest||r.ms-r.reference.ms>slowest.ms-slowest.reference.ms)) slowest=r
+    if(r.labels.includes('变慢')){
+      const key=r.method+' '+r.origin+'/'+r.route
+      const prev=slow.get(key)
+      if(!prev||r.ms-r.reference.ms>prev.ms-prev.reference.ms)slow.set(key,r)
+    }
   }
-  const top=[...counts].sort((a,b)=>b[1]-a[1])[0]
-  const notes=[]
-  if(top) notes.push(top[0]+' 共 '+top[1]+' 次')
-  if(slowest) notes.push(slowest.route+' 耗时增加 '+(slowest.ms-slowest.reference.ms)+' ms'+
-    (slowest.driver?'，可比分段中增幅最大的是'+slowest.driver:''))
+  const notes=[...counts].sort((a,b)=>b[1]-a[1]).map(([key,n])=>key+' 共 '+n+' 次')
+  for(const [key,r] of [...slow].sort((a,b)=>(b[1].ms-b[1].reference.ms)-(a[1].ms-a[1].reference.ms)))
+    notes.push(key+' 耗时增加 '+(r.ms-r.reference.ms)+' ms'+(r.driver?'，可比分段中增幅最大的是'+r.driver:''))
   return notes.join('。')
 }
-function markdown(rows) {
+function markdown(rows,analysis=null,extra=false) {
   const s=stats(rows)
   ensure(rows.length,'没有选中请求')
+  const full=analysis&&rows.length===analysis.rows.length&&rows.every((r,i)=>analysis.rows[i]===r)
+  const context=[]
+  if(full&&analysis.compared){
+    context.push('## 重复请求组（基线 → 当前）')
+    for(const g of analysis.groups){
+      const {before:b,after:a}=g
+      context.push('- '+g.method+' '+g.route+'　次数 '+b.count+' → '+a.count+'　失败 '+b.errors+' → '+a.errors+'　P50 '+b.p50+' → '+a.p50+' ms')
+    }
+    context.push('','## 仅在基线中出现的请求（'+analysis.missing.length+'）',
+      ...analysis.missing.map(r=>'- '+r.method+' '+r.origin+'/'+r.route+' '+r.status+' '+r.ms+' ms'))
+  }
+  if(extra)context.push('','## 分段耗时 ms（排队 / DNS / 连接 / 发送 / 等待响应 / 接收）',
+    ...rows.map((r,i)=>'- #'+(i+1)+' '+r.route+' '+r.parts.map(v=>v??'—').join(' / ')+' · '+(r.sizeBand??'—')))
   return ['# TraceLoom · 网络故障摘要','',
     s.count+' 条请求，失败 '+s.errors+' 条，变慢 '+s.slow+' 条，P95 耗时 '+s.p95+' ms。',
     findings(rows),'仅包含选中请求。时间按 10 ms 取整。重复请求不一定代表重试。','',
@@ -483,7 +551,8 @@ function markdown(rows) {
     '|---:|---|---|---|---|---|',
     ...rows.map(r=>'| '+[r.start-rows[0].start,r.origin+' / '+r.route,r.method,
       (r.reference?.status??'—')+' → '+r.status,(r.reference?.ms??'—')+' → '+r.ms,(r.labels.join('、')||'—')+' '+(r.driver||'')+(r.labels.includes(r.match)?'':' '+r.match)].join(' | ')+' |'),
-    '','请分析可观察到的故障顺序，区分证据和假设，列出下一步应在本地检查的项目。'].join('\n')
+    '',...context,'','## 排查提示',
+    '请按时间梳理故障，引用请求编号和耗时变化。区分证据和假设，不把重复请求直接判为重试。优先列出值得在本机验证的三个原因和验证步骤，不要求提供密钥或原始日志。'].join('\n')
 }
 
 function demo(base=false) {
@@ -535,8 +604,87 @@ function contextDemo(base=false){
   return {log}
 }
 
+function gqlDemo(base=false){
+  const doc=demo(true)
+  const e=doc.log.entries[5]
+  e.request.url='https://api.example.invalid/graphql'
+  e.request.method='POST'
+  e.request.postData={mimeType:'application/json',text:JSON.stringify({operationName:'Orders',query:'query Orders { orders { id } }'})}
+  e.response.content={mimeType:'application/json',text:JSON.stringify(base?{data:{orders:[]}}:{errors:[{message:'Synthetic timeout'}]})}
+  if(!base)doc.log.entries.pop()
+  return doc
+}
+
 const $=id=>document.getElementById(id)
+for(const [id,path] of Object.entries({
+  current:'M2 8V4h7l2 3h10v3M2 10h21l-3 10H3z',
+  baseline:'M3 5h14v5H3zM7 14h14v5H7z',
+  config:'M3 7h4m4 0h10M3 17h10m4 0h4M7 4h4v6H7zM13 14h4v6h-4z',
+  reset:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
+  download:'M12 2v13m-5-5 5 5 5-5M4 15v6h16v-6',
+  help:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 4 2.8q-1 .5-1 2.2M12 17v1'
+})){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  svg.setAttribute('viewBox','0 0 24 24')
+  svg.setAttribute('aria-hidden','true')
+  const p=document.createElementNS(svg.namespaceURI,'path')
+  p.setAttribute('d',path)
+  svg.append(p)
+  $(id).prepend(svg)
+}
+function caption(id,text){$(id).lastChild.textContent=text}
 let profile={}
+let masked=false,sortKey='',direction=0
+const localPaths=new WeakMap()
+function localPath(row){
+  if(!localPaths.has(row)){
+    const u=new URL(raw.log.entries[row.index].request.url)
+    localPaths.set(row,['http:','https:'].includes(u.protocol)?u.origin+u.pathname:'—')
+  }
+  return localPaths.get(row)
+}
+function viewMode(){
+  $('mask').setAttribute('aria-pressed',String(masked))
+  $('mask').textContent=masked?'已脱敏 · 返回本机':'本机路径 · 切换脱敏预览'
+  $('routeTitle').textContent=masked?'服务 / 路由':'本机路径'
+  $('map').hidden=masked
+  $('search').value=''
+  const hint=masked?'搜索编号、状态或方法':'搜索路径、编号或状态'
+  $('search').placeholder=document.documentElement.lang==='en'?english(hint):hint
+  visible=100
+}
+$('mask').onclick=()=>{masked=!masked;viewMode();render()}
+$('resource').onchange=()=>{visible=100;render()}
+for(const b of document.querySelectorAll('[data-sort]'))b.onclick=()=>{
+  direction=b.dataset.sort!==sortKey?-1:direction===-1?1:direction===1?0:-1
+  sortKey=b.dataset.sort
+  visible=100;render()
+}
+$('map').onclick=()=>{
+  const rows=chosen()
+  popup('DO NOT SHARE · 仅限本机','对照表含主机和路径，路径可能包含账号或密钥。禁止发送给 AI 或他人。')
+  const ok=document.createElement('button')
+  ok.textContent='确认保存私密对照表'
+  $('modal').append(ok)
+  ok.onclick=()=>{
+    const entries=rows.map(r=>({route:r.origin+'/'+r.route,method:r.method,index:r.index+1,path:localPath(r)}))
+    saveFile('DO-NOT-SHARE.local.json',JSON.stringify({warning:'DO NOT SHARE',entries},null,2))
+    $('modal').close()
+  }
+  $('modal').addEventListener('close',()=>ok.remove(),{once:true})
+}
+$('copy').onclick=async()=>{
+  const body=checkedBrief()
+  if(!body)return
+  try{await navigator.clipboard.writeText(body);$('copy').textContent='已复制'}
+  catch{
+    const range=document.createRange()
+    range.selectNodeContents($('body'))
+    const selection=getSelection()
+    selection.removeAllRanges();selection.addRange(range)
+    $('copy').textContent='已选中，请按 Ctrl+C'
+  }
+}
 let expansion=false
 $('strict').onclick=()=>{
   const keep=new Set([...selected].map(r=>r.index))
@@ -549,21 +697,25 @@ const chosen=()=>state.rows.filter(r=>selected.has(r))
 const signal=r=>failed(r)||r.labels.includes('变慢')||r.labels.includes('状态变化')
 const line=(key,value)=>'<div class="line"><span>'+key+'</span><b>'+value+'</b></div>'
 function popup(title,body,download=false) {
+  $('body').toggleAttribute('data-local',title==='仅在本机查看'||title.includes('候选配对'))
   $('subject').textContent=title
   $('body').textContent=body
-  $('save').hidden=!download
+  $('copy').hidden=$('save').hidden=!download
+  $('copy').textContent='复制 AI 摘要'
   $('modal').showModal()
 }
 function install(doc,baseline,isDemo,allow=false) {
   const next=analyze(doc,baseline,{...profile,allowExpansion:allow})
   expansion=allow
+  if(raw!==doc)$('extra').checked=false
   raw=doc;base=baseline;state=next;sample=isDemo
   selected=new Set(state.rows)
   active=state.rows.find(failed)||state.rows[0]
+  $('mask').disabled=false;$('resource').value='';sortKey='';direction=0;viewMode()
   filter='全部';visible=100;$('search').value=''
   $('board').hidden=false;$('empty').hidden=true;$('alert').textContent=''
   $('source').textContent=(sample?'合成演示数据':'本地故障日志')+'　/　'+(base?'已对齐基线 '+base.log.entries.length+' 条':'未加载基线')+'　·　可拖入 HAR 替换'
-  $('baseline').textContent=base?'移除基线':'添加基线'
+  caption('baseline',base?'移除基线':'添加基线')
   $('baseline').disabled=false
   refreshSummary()
   $('repeat').hidden=!state.groups.length
@@ -585,38 +737,58 @@ function refreshSummary(){
     Object.keys(profile).length?'配置已启用 · OpenAPI 命中 '+count(r=>r.protocol==='OpenAPI'):''
   ].filter(Boolean).join('　｜　')
   $('findings').textContent=findings(state.rows)
+  $('guide').textContent=!base?'添加正常日志后可比较状态和耗时。':!state.rows.some(r=>r.evidence)?
+    '没有操作或来源线索。可在扩展中录制两次，按相同顺序标记步骤，或用 Playwright 标记操作。':
+    '已读取上下文。遇到待复核的请求，请核对两次操作后再确认。'
   const inferred=count(r=>r.match==='增量推断')
   const offered=count(r=>r.expansionCandidate&&r.candidate)
   $('strict').hidden=!base||(!expansion&&!offered)
-  $('strict').textContent=(expansion?'恢复严格模式':'确认同组最多新增一次，自动配对 '+offered+' 条')+'（重置人工确认）'
+  $('strict').textContent=(expansion?'撤销额外配对':'仅当原操作不变且最多新增一次时，额外配对 '+offered+' 条')+'（重置人工确认）'
   if(expansion)$('findings').textContent+='　增量推断 '+inferred+' 条。若同组新增多次或操作含义有变，请恢复严格模式。'
   $('stats').innerHTML=[['总请求',s.count,''],['失败请求',s.errors,'bad'],['较基线变慢',base?s.slow:'—','slow'],['P95 耗时',s.p95+' ms','']].map(([k,v,c])=>'<div class="'+c+'">'+k+'<strong>'+v+'</strong></div>').join('')
 }
 function matches() {
   const q=$('search').value.trim().toUpperCase()
-  return state.rows.filter(r=>(filter==='全部'||r.labels.includes(filter)||filter===r.match)&&[r.origin,r.route,r.method,r.status].join(' ').includes(q))
+  const mode=$('resource').value
+  const rows=state.rows.filter(r=>(!mode||(mode==='API'?r.resource==='API':r.resource!=='static'))&&
+    (filter==='全部'||r.labels.includes(filter)||filter===r.match)&&
+    (!q||[r.origin,r.route,r.method,r.status].join(' ').includes(q)||!masked&&localPath(r).toUpperCase().includes(q)))
+  if(direction)rows.sort((a,b)=>{
+    if(sortKey!=='delta')return direction*(a[sortKey]-b[sortKey])
+    if(!a.reference||!b.reference)return Number(!!b.reference)-Number(!!a.reference)
+    return direction*((a.ms-a.reference.ms)-(b.ms-b.reference.ms))
+  })
+  return rows
 }
 function audit() {
   const s=stats(chosen())
   $('audit').innerHTML=line('已选请求',s.count+' / '+state.rows.length)+
     ['移除请求及响应头','移除 Cookie 项','移除查询参数','移除正文块'].map((k,i)=>line(k,s.removed[i])).join('')
-  $('preview').disabled=$('download').disabled=!s.count
+  $('map').disabled=$('preview').disabled=$('download').disabled=!s.count
 }
 function detail() {
   const r=active
+  $('ordinal').textContent=r?'#'+(r.index+1):''
   if(!r){$('detail').textContent='没有符合条件的请求';return}
   const b=r.reference
   $('detail').innerHTML='<h2>'+r.method+' '+r.origin+' / '+r.route+'</h2>'+
     line('状态码',(b?b.status+' → ':'')+r.status)+line('耗时',(b?b.ms+' → ':'')+r.ms+' ms')+
     (r.evidence?line('可用线索',['步骤','来源','调用栈','父请求'].filter((_,i)=>r.evidence&(1<<i)).join(' · ')):'')+(b?line('基线 → 当前序号',(b.index+1)+' → '+(r.index+1)):'')+line('协议 / 匹配',r.protocol+' · '+r.match)+line('相对开始时间','+'+r.start+' ms')+'<p>'+(r.labels.join(' · ')||'未触发异常规则')+
     (r.driver?'<br>分段最大增幅　'+r.driver:'')+'</p><button id="local">仅本地查看原路径</button>'
+  if(!masked){
+    const label=document.createElement('p')
+    label.dataset.local='true'
+    label.textContent=localPath(r)
+    $('detail').querySelector('h2').after(label)
+  }
+  $('local').hidden=masked
   $('local').onclick=()=>{
     const u=new URL(raw.log.entries[r.index].request.url)
     popup('仅在本机查看','请勿将此窗口截图外发。查询参数和用户信息已省略。\n\n'+(u.origin==='null'?'非标准来源，已隐藏':u.origin+u.pathname))
   }
-  if(r.candidate){
+  if(r.candidate&&!masked){
     const button=document.createElement('button')
-    button.textContent='复核候选'
+    button.textContent='核对两次请求'
     button.style.marginLeft='5px'
     $('detail').append(button)
     button.onclick=()=>{
@@ -637,25 +809,50 @@ function detail() {
   }
 }
 function render() {
+  for(const b of document.querySelectorAll('[data-sort]'))
+    b.parentElement.setAttribute('aria-sort',b.dataset.sort!==sortKey||!direction?'none':direction<0?'descending':'ascending')
   $('filters').replaceChildren()
   for(const label of ['全部','失败','变慢','业务错误','待复核','状态变化','重复','新增',...(expansion?['增量推断']:[])]) {
     const b=document.createElement('button')
     b.textContent=label;b.className=filter===label?'on':''
+    b.setAttribute('aria-pressed',String(filter===label))
     b.onclick=()=>{filter=label;visible=100;render()}
     $('filters').append(b)
   }
   const list=matches()
   if(!list.includes(active)) active=list[0]
-  const end=state.rows.reduce((max,r)=>Math.max(max,r.start+r.ms),1)
+  const end=state.rows.reduce((max,r)=>Math.max(max,r.start+Math.max(r.ms,r.reference?.ms??0)),1)
+  $('scale').replaceChildren(...Array.from({length:5},(_,i)=>{
+    const t=document.createElement('span')
+    t.textContent=end>=1000?+(end*i/4000).toFixed(2)+' s':Math.round(end*i/4)+' ms'
+    return t
+  }))
   $('rows').replaceChildren()
   for(const r of list.slice(0,visible)) {
     const tr=document.createElement('tr')
     const slow=r.labels.includes('变慢')
     tr.className=(failed(r)?'error':slow?'late':'')+(r===active?' active':'')
-    tr.innerHTML='<td><input type="checkbox" aria-label="选择第 '+(r.index+1)+' 条"></td><td><button>'+r.origin+' / '+r.route+'</button></td><td>'+r.method+'</td><td class="'+(failed(r)?'bad':'')+'">'+r.status+'</td><td><i></i></td><td class="'+(slow?'slow':'')+'">'+r.ms+' ms</td>'
+    const delta=r.reference?r.ms-r.reference.ms:null
+    const diff=delta===null?'—':(delta>0?'+':'')+delta+' ms'
+    tr.innerHTML='<td><input type="checkbox" aria-label="选择第 '+(r.index+1)+' 条"></td><td><button>'+r.origin+' / '+r.route+'</button></td><td>'+r.method+'</td><td class="'+(failed(r)?'bad':'')+'">'+r.status+'</td><td><i></i></td><td class="'+(slow?'slow':'')+'">'+diff+'</td><td class="'+(slow?'slow':'')+'">'+r.ms+' ms</td>'
+    if(!masked){
+      const button=tr.querySelector('button')
+      button.dataset.local='true'
+      const u=new URL(raw.log.entries[r.index].request.url)
+      button.textContent=localPath(r)==='—'?'—':u.pathname
+      button.title=localPath(r)
+    }
     const bar=tr.querySelector('i')
-    bar.style.marginLeft=Math.min(99,r.start/end*100)+'%'
-    bar.style.width=Math.max(1,r.ms/end*100)+'%'
+    // Anchor both durations at the current request start, not the baseline timestamp.
+    const track=bar.parentElement
+    track.title='当前开始 +'+r.start+' ms，耗时 '+r.ms+' ms'+(r.reference?'，基线耗时 '+r.reference.ms+' ms（起点对齐）':'')
+    if(r.reference){
+      const ref=document.createElement('em')
+      ref.style.width=r.reference.ms/end*100+'%'
+      track.prepend(ref)
+    }
+    track.style.setProperty('--offset',r.start/end*100+'%')
+    bar.style.width=r.ms/end*100+'%'
     const box=tr.querySelector('input')
     box.checked=selected.has(r)
     box.onchange=()=>{if(box.checked) selected.add(r);else selected.delete(r);audit()}
@@ -686,7 +883,7 @@ async function openFile(file,type) {
       if(!doc||Array.isArray(doc)||typeof doc!=='object'||!['paths','services','queryKeys'].some(k=>Object.hasOwn(doc,k)))throw Error('请选择 OpenAPI 或 TraceLoom 项目 JSON。')
       configure(doc)
       profile=doc
-      $('config').textContent='移除项目配置'
+      caption('config','移除项目配置')
       if(raw)install(raw,base,sample)
     }else if(type==='check')popup('验证通过',verify(doc)+' 条记录符合 TraceLoom 导出结构。仍需人工判断业务敏感性。')
     else if(type==='base')install(raw,doc,false)
@@ -698,7 +895,7 @@ document.ondragover=e=>e.preventDefault()
 document.ondrop=e=>{e.preventDefault();if(!$('modal').open)openFile(e.dataTransfer.files[0],'current')}
 $('config').onclick=()=>{
   if(!Object.keys(profile).length)return pick('config')
-  profile={};$('config').textContent='导入项目配置'
+  profile={};caption('config','导入项目配置')
   if(raw)install(raw,base,sample)
 }
 $('current').onclick=()=>pick('current')
@@ -722,29 +919,115 @@ $('download').onclick=()=>{
   try{saveFile('trace.clean.har',JSON.stringify(project(chosen()),null,2))}
   catch{$('alert').textContent='结构校验失败，已停止导出。'}
 }
-$('preview').onclick=()=>popup('脱敏摘要 · 导出预览',markdown(chosen()),true)
-$('save').onclick=()=>saveFile('trace.md',$('body').textContent)
+$('preview').onclick=()=>popup('脱敏摘要 · 导出预览',markdown(chosen(),state,$('extra').checked),true)
+function checkedBrief(){
+  const expected=markdown(chosen(),state,$('extra').checked)
+  const text=en?english(expected):expected
+  if(text===$('body').textContent)return text
+  $('modal').close()
+  $('alert').textContent=en?'Selection changed. Reopen the brief.':'选择已更改，请重新预览。'
+}
+$('save').onclick=()=>{
+  const text=checkedBrief()
+  if(text)saveFile('trace.md',text)
+}
 $('modal').onclose=()=>{$('body').textContent=''}
 $('reset').onclick=()=>{
+  $('mask').disabled=true;$('guide').textContent='';$('extra').checked=false
   expansion=false
-  version++;profile={};$('config').textContent='导入项目配置';raw=base=state=active=selected=null
+  version++;profile={};caption('config','导入项目配置');raw=base=state=active=selected=null
+  $('ordinal').textContent='';$('scale').replaceChildren()
   $('board').hidden=true;$('empty').hidden=false;$('baseline').disabled=true
   $('source').textContent='等待导入';$('alert').textContent=''
-  $('file').value='';$('search').value=''
+  $('file').value='';$('search').value='';$('routeTitle').textContent='—';$('mask').textContent='脱敏预览'
   for(const id of ['stats','rows','detail','absent','audit','filters','more','findings','quality','groupCount','groupStats'])$(id).replaceChildren()
 }
-$('help').onclick=()=>popup('从录制到分享',[
+$('help').onclick=()=>popup('从录制到分享',en?'Open a HAR, then add a healthy baseline. Search by path or ID. Local paths may contain private data. Use Mask for sharing before taking screenshots.\n\nUse matching step markers for both recordings. Compare ambiguous pairs in local view. A slower call takes at least 1.5× as long and adds at least 200 ms.\n\nFilters do not change selection. Review the AI brief before copying. Full selection includes missing calls and group statistics. Never share your private path map or original HAR. Structural verification cannot prove anonymity.':[
   '1　打开浏览器开发者工具的 Network（网络），复现故障后导出 HAR。优先使用浏览器自带的脱敏导出。',
   '2　先导入故障日志，再添加正常基线。更换故障日志会重置基线和选择。优先匹配相同路径、分页和操作特征。可导入 OpenAPI JSON 或项目配置。标记待复核的配对需要人工检查。',
-  '在乱序演示中，基线第 9 条对应当前第 6 条。点击记录查看线索类别。手动步骤请在每次操作前标记，两个录制流程要保持一致。',
+  '在请求乱序演示中，基线第 9 条对应当前第 6 条。点击记录查看线索类别。手动步骤请在每次操作前标记，两个录制流程要保持一致。',
   '3　红色表示状态 0 或 ≥400。橙色表示较基线增加至少 200 ms 且达到 1.5 倍。重复出现不代表一定重试。所有耗时取整到 10 ms。',
   '4　勾选需要分享的请求。筛选只改变视图。摘要包含选中请求的基线对比，HAR 仅含选中故障请求的合成记录。原始路径、头部和正文均不写入。',
-  '5　发布前人工复核。结构验证不能证明匿名性。请勿上传原始文件。'
+  '5　本机模式会显示真实路径，截图前切换脱敏预览。只在全选时附缺失请求与分组统计。对照表禁止分享。发布前人工复核。结构验证不能证明匿名性。请勿上传原始文件。'
 ].join('\n\n'))
 $('ctxDemo').onclick=()=>{version++;install(contextDemo(),contextDemo(true),true)}
 $('growthDemo').onclick=()=>{version++;install(growthDemo(),growthDemo(true),true)}
 $('demo').onclick=()=>{version++;install(demo(),demo(true),true)}
+$('gqlDemo').onclick=()=>{version++;install(gqlDemo(),gqlDemo(true),true)}
 $('demo').click()
+
+// Presentation only. Keep matching labels stable in the data model.
+const phrases={
+ '脱敏预览':'Mask for sharing',' 条请求，失败 ':' requests, failed ',' 条，变慢 ':' requests, slower ',' 条，P95 ':' requests, P95 ',' 条已完成的 HTTP 请求':' completed HTTP requests',' 条记录符合 TraceLoom 导出结构。仍需人工判断业务敏感性。':' entries conform to the export schema. Check for sensitive patterns before sharing.',
+ '操作失败，之前的数据保持不变。':'Import failed. Previous data retained. ','无法解析 JSON，请使用浏览器导出的 HAR 文件。':'Invalid JSON. Use a HAR from your browser.','文件超过 32 MiB，请先缩短录制时间。':'File exceeds 32 MiB. Record a shorter session.','需要包含 1 至 20000 条请求的 HAR。':'Expected a HAR with 1–20,000 entries.','导出结构校验失败':'Export schema check failed','请选择 OpenAPI 或 TraceLoom 项目 JSON。':'Select OpenAPI or TraceLoom project JSON.','结构校验失败，已停止导出。':'Schema mismatch. Export stopped.',
+ '没有异常请求':'No anomalies','未找到失败、状态变化或明显变慢的请求，已保留原选择。':'No failures, status changes or slowdowns. Selection unchanged.',
+ '网络故障工作台':'Network inspector','本地离线':'Local only','使用说明':'Help','清空':'Clear',
+ '导入故障 HAR':'Open HAR','添加基线':'Add baseline','移除基线':'Remove baseline','导入项目配置':'Project settings','移除项目配置':'Remove settings',
+ '会话失效与重试':'Session retries','请求乱序':'Reordered calls','步骤增加':'Extra step','GraphQL 200 暗错':'GraphQL 200 error',
+ '本机路径 · 切换脱敏预览':'Local paths · Mask for sharing','已脱敏 · 返回本机':'Masked · Show local paths','服务 / 路由':'Service / Route','本机路径':'Local path',
+ '合成演示数据':'Sample data','本地故障日志':'Local log','已对齐基线':'Baseline','未加载基线':'No baseline','可拖入 HAR 替换':'Drop HAR to replace',
+ '总请求':'Requests','失败请求':'Failed','较基线变慢':'Slower','耗时变化':'Delta','耗时增加':'slower by','耗时':'Time','返回':'returned',
+ '，可比分段中增幅最大的是':', largest increase in ','等待响应':'Wait','接收':'Receive','发送':'Send','排队':'Queue','连接':'Connect',
+ '重复请求组':'Repeated calls','对比次数、失败数和中位耗时':'Counts, errors and median time','次数':'Count','仅在基线中出现的请求':'Baseline only',
+ '添加正常日志作为基线':'Add a healthy log as baseline','暂无记录':'No entries','全部':'All','失败':'Failed','变慢':'Slower','业务错误':'App errors','待复核':'Review','状态变化':'Changed','重复':'Repeated','新增':'New','增量推断':'Extra matches',
+ '所有资源':'All types','隐藏静态资源':'Hide static','基线时长':'Baseline','当前':'Current','全选筛选结果':'Select filtered','排除筛选结果':'Exclude filtered','只选异常及相邻请求':'Issues + neighbors',
+ '选择第 ':'Select #','选':'Use','方法':'Method','状态码':'Status','状态':'Status','请求详情':'Request details','协议 / 匹配':'Protocol / match','相对开始时间':'Start offset','可用线索':'Evidence','步骤':'Step','来源':'Source','调用栈':'Stack','父请求':'Parent','基线 → 当前序号':'Baseline → current #',
+ '未触发异常规则':'No issue detected','分段最大增幅':'Largest increase','仅本地查看原路径':'View path','核对两次请求':'Review pair','确认属于同一次操作':'Confirm same action',
+ '分享前检查':'Before sharing','已选请求':'Selected','移除请求及响应头':'Headers removed','移除 Cookie 项':'Cookies removed','移除查询参数':'Query fields removed','移除正文块':'Bodies removed',
+ '分享文件不含原始路径、头部和正文。时序与行为仍可能识别业务。':'Shared files omit paths, headers and bodies. Timing and behavior can still identify a service.',
+ '附分段耗时和响应大小档位':'Include phases and size bands','预览 AI 摘要':'AI brief','导出脱敏 HAR':'Export masked HAR','保存本机路径对照表 · 勿分享':'Save private path map · Do not share',
+ '已配对':'Paired','上下文一致':'Context match','路由推断':'Route hint','特征一致':'Exact features','人工确认':'Confirmed','匹配':'Matches','筛选不影响导出范围':'Filters do not change export selection',
+ '没有操作或来源线索。可在扩展中录制两次，按相同顺序标记步骤，或用 Playwright 标记操作。':'No context found. Mark steps in the same order in both recordings using the extension or Playwright.',
+ '已读取上下文。遇到待复核的请求，请核对两次操作后再确认。':'Context found. Review ambiguous pairs before confirming.',
+ '添加正常日志后可比较状态和耗时。':'Add a healthy log to compare status and timing.',
+ '数据仅在当前页面处理':'Processed on this page only','验证已导出的 HAR':'Verify exported HAR','关闭':'Close','下载 Markdown':'Save Markdown','复制 AI 摘要':'Copy AI brief','已复制':'Copied','已选中，请按 Ctrl+C':'Press Ctrl+C to copy',
+ '脱敏摘要 · 导出预览':'Masked report preview','网络故障摘要':'Network incident report','仅包含选中请求。时间按 10 ms 取整。重复请求不一定代表重试。':'Selected requests only. Times rounded to 10 ms. Repeated requests are not necessarily retries.',
+ '排查提示':'Investigation prompt','请按时间梳理故障，引用请求编号和耗时变化。区分证据和假设，不把重复请求直接判为重试。优先列出值得在本机验证的三个原因和验证步骤，不要求提供密钥或原始日志。':'Reconstruct the incident using route IDs and timing differences. Separate evidence from hypotheses. Repetition alone is not proof of retries. Suggest three likely causes and local checks. Do not request secrets or raw logs.',
+ '相对时间':'Offset','基线':'Baseline','发现':'Findings','分段耗时':'Phases','请求':'requests','（':' (','）':')','，':', ','。':'. ',' 共 ':' × ',' 次':'',' 条':'',
+ '撤销额外配对':'Undo extra pairs','仅当原操作不变且最多新增一次时，额外配对 ':'Only if old calls are unchanged and at most one was added, pair ','重置人工确认':'resets manual pairs','若同组新增多次或操作含义有变，请恢复严格模式。':'Undo if actions changed or multiple calls were added.',
+ '没有符合条件的请求':'No matching requests','再显示 100 条':'Show 100 more','等待导入':'Ready','将故障 HAR 拖入此处，或点击上方导入。单份最大 32 MiB。':'Drop a HAR here or use Open HAR. 32 MiB maximum.',
+ '配置已启用 · OpenAPI 命中':'Settings active · OpenAPI matches','可判读正文':'readable bodies','验证通过':'Verified','条记录符合 TraceLoom 导出结构。仍需人工判断业务敏感性。':'entries follow the export schema. Check for sensitive patterns before sharing.',
+ '仅限本机':'Private','确认保存私密对照表':'Save private map','对照表含主机和路径，路径可能包含账号或密钥。禁止发送给 AI 或他人。':'Host and path may contain identifiers or secrets. Never share this file with anyone or an AI.',
+ '仅在本机查看':'Private view','请勿将此窗口截图外发。查询参数和用户信息已省略。':'Do not share this view. Query and user info omitted.',
+ '候选配对 · 仅本机可见':'Private pair review','同组存在歧义。请结合操作顺序核实，无法确认时直接关闭。':'Check the sequence of actions. Close if uncertain.','记录序号':'Record #',
+ 'DevTools 采集':'DevTools capture','正常基线':'Healthy baseline','故障日志':'Incident','开始录制':'Start recording','标记第 1 步':'Mark step 1','读取 Network 快照':'Network snapshot','取消并丢弃暂存':'Discard recording','等待手动录制':'Ready to record',
+ '在两次录制中按相同顺序标记每步，再操作网页。仅本地处理地址、请求正文与可用的发起信息。快照包含网络面板已有记录。采集不读取响应正文，GraphQL 业务错误请导入含正文的 HAR。录制基线独立于下方文件。':'Mark steps before each action in both runs. URLs, request bodies and initiators stay local. Snapshots include earlier traffic. Use HAR with response bodies for GraphQL errors. Recording baselines are separate.',
+ '标记下一步':'Next step','结束并导入':'Stop and import','录制中':'Recording','已完成的 HTTP 请求':'completed HTTP requests','已暂存基线':'Baseline saved','请录制故障':'Record incident next','已导入':'Imported','已应用录制基线':'baseline applied','未使用基线':'no baseline','已清空录制与基线':'Recording cleared',
+ '搜索路径、编号或状态':'Path, ID or status','搜索编号、状态或方法':'ID, status or method','从录制到分享':'Capture and share'
+}
+const phrasePattern=new RegExp(Object.keys(phrases).sort((a,b)=>b.length-a.length).join('|'),'g')
+const english=text=>text.replace(phrasePattern,key=>phrases[key])
+let en=new URLSearchParams(location.search).get('lang')!=='zh'
+const originals=new WeakMap()
+function translate(node){
+  if(node.nodeType!==3||!node.parentElement||node.parentElement.closest('script,style,[data-local],#lang'))return
+  const old=originals.get(node)
+  const source=old&&node.data===old.output?old.source:node.data
+  if(!/[\u4e00-\u9fff]/.test(source))return
+  const output=en?english(source):source
+  originals.set(node,{source,output})
+  if(output!==node.data)node.data=output
+}
+function localize(root){
+  if(root.nodeType===3)return translate(root)
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT)
+  while(walker.nextNode())translate(walker.currentNode)
+}
+function language(){
+  document.documentElement.lang=en?'en':'zh-CN'
+  $('lang').textContent=en?'中文':'English'
+  localize(document.documentElement)
+  const hint=masked?'搜索编号、状态或方法':'搜索路径、编号或状态'
+  $('search').placeholder=en?english(hint):hint
+}
+$('lang').onclick=()=>{en=!en;language()}
+language()
+new MutationObserver(records=>{
+  for(const record of records){
+    if(record.type==='characterData')translate(record.target)
+    else for(const node of record.addedNodes)localize(node)
+  }
+}).observe(document.body,{childList:true,subtree:true,characterData:true})
 
 $('reset').click()
 // Only installed in the DevTools panel. No host grants, storage or content scripts.
@@ -766,7 +1049,7 @@ function setupRecorder(network) {
     $('step').disabled=true
     $('step').textContent='标记第 1 步'
     $('rec').textContent='开始录制'
-    for(const id of ['role','snapshot','current','baseline','demo','ctxDemo','config'])$(id).disabled=false
+    for(const id of ['role','snapshot','current','baseline','demo','ctxDemo','growthDemo','gqlDemo','config'])$(id).disabled=false
     $('baseline').disabled=!raw
   }
   function abort(){stop();note('记录已取消，本次未导入。')}
@@ -777,11 +1060,11 @@ function setupRecorder(network) {
     const names=xs=>Array.isArray(xs)?xs.map(()=>({})):[]
     // Do not request response bodies or copy header values from DevTools.
     const marker=markers.findLastIndex(t=>t<=Date.parse(e.startedDateTime))
-    const row={_requestId:e._requestId,_initiator:e._initiator,
+    const row={_resourceType:e._resourceType,_requestId:e._requestId,_initiator:e._initiator,
       _traceloomOperation:marker<0?undefined:String(marker+1),startedDateTime:e.startedDateTime,time:e.time,timings:e.timings,
       request:{url:req.url,method:req.method,headers:names(req.headers),cookies:names(req.cookies),
         postData:req.postData?{mimeType:req.postData.mimeType,text:req.postData.text}:undefined},
-      response:{status:res.status,headers:names(res.headers),cookies:names(res.cookies)}}
+      response:{content:{mimeType:res.content?.mimeType,size:res.content?.size},status:res.status,headers:names(res.headers),cookies:names(res.cookies)}}
     bytes+=encoder.encode(JSON.stringify(row)).length+1
     if(bytes>limit||entries.length>=20000)throw Error()
     entries.push(row)
@@ -810,7 +1093,7 @@ function setupRecorder(network) {
   }
   function start(){
     entries=[];bytes=32
-    for(const id of ['role','snapshot','current','baseline','demo','ctxDemo','config'])$(id).disabled=true
+    for(const id of ['role','snapshot','current','baseline','demo','ctxDemo','growthDemo','gqlDemo','config'])$(id).disabled=true
     $('rec').textContent='结束并导入'
     note('录制中 · 0 条')
   }
