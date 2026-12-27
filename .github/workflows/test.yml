@@ -25,3 +25,45 @@ jobs:
       - run: npm ci --prefix eval --ignore-scripts --no-audit
       - run: npm run integration
       - run: node eval/extension.cjs
+      - run: node test/browser.cjs
+      - run: node test/workbench.cjs
+  release:
+    needs: [test, integration]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'Antarctica-1/TraceLoom' && contains(github.event.head_commit.message, '[release 0.6.0]')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      pages: ${{ steps.site.outputs.enabled }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish the tested offline file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(node -p "require('./package.json').version")" = 0.6.0
+          sha256sum TraceLoom.html > SHA256SUMS.txt
+          gh release create v0.6.0 TraceLoom.html SHA256SUMS.txt --target "$GITHUB_SHA" --title 'TraceLoom 0.6.0' --notes 'Open TraceLoom.html locally. Local paths are visible by default. Mask before taking screenshots. Never share the private path map.'
+      - id: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "enabled=$(gh api repos/$GITHUB_REPOSITORY --jq .has_pages)" >> "$GITHUB_OUTPUT"
+          mkdir site
+          cp TraceLoom.html site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.site.outputs.enabled == 'true'
+        with:
+          path: site
+  demo:
+    needs: release
+    if: needs.release.outputs.pages == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4
