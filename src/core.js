@@ -151,7 +151,7 @@ function entry(r,start,extra=false) {
   }
   return out
 }
-const archive=entries=>({log:{version:'1.2',creator:{name:'TraceLoom',version:'0.6.0'},entries}})
+const archive=entries=>({log:{version:'1.2',creator:{name:'TraceLoom',version:'0.7.0'},entries}})
 export function project(rows,extra=false) {
   ensure(rows.length,'请至少选择一条请求。')
   const result=archive(rows.map(r=>entry(r,r.start-rows[0].start,extra)))
@@ -170,7 +170,7 @@ export function verify(doc) {
   ensure(Array.isArray(entries)&&entries.length>0&&entries.length<=20000)
   const template=archive(entries)
   const version=doc.log.creator?.version
-  ensure(typeof version==='string'&&/^0\.[2-6]\.(0|[1-9]\d{0,2})$/.test(version))
+  ensure(typeof version==='string'&&/^0\.[2-7]\.(0|[1-9]\d{0,2})$/.test(version))
   template.log.creator.version=version
   ensure(exact(doc,template))
   let last=0
@@ -182,7 +182,7 @@ export function verify(doc) {
     ensure(Number.isInteger(ms)&&ms>=0&&ms<=day&&ms%10===0&&start>=last&&start<=day&&start%10===0&&(i||start===0))
     const extra=Object.hasOwn(e,'_traceLoom')
     const {phases:parts,size:sizeBand}=e._traceLoom??{}
-    if(extra)ensure(version.startsWith('0.6.')&&Array.isArray(parts)&&parts.length===6&&
+    if(extra)ensure(/^0\.[67]\./.test(version)&&Array.isArray(parts)&&parts.length===6&&
       parts.every(v=>v===null||Number.isInteger(v)&&v>=0&&v<=day&&v%10===0)&&(sizeBand===null||bands.includes(sizeBand)))
     ensure(exact(e,entry({method,status,ms,parts,sizeBand,origin:'S'+match[1],route:match[2]},start,extra)))
     last=start
@@ -195,16 +195,16 @@ export function stats(rows) {
     slow:rows.filter(r=>r.labels.includes('变慢')).length,p95:times[Math.ceil(times.length*.95)-1]||0,
     removed:[0,1,2,3].map(i=>rows.reduce((n,r)=>n+r.removed[i],0))}
 }
-export function findings(rows) {
+export function findings(rows,routeName=r=>r.origin+'/'+r.route) {
   const counts=new Map()
   const slow=new Map()
   for(const r of rows) {
     if(failed(r)){
-      const k=r.method+' '+r.origin+'/'+r.route+' 返回 '+r.status+(r.business?'（业务错误）':'')
+      const k=r.method+' '+routeName(r)+' 返回 '+r.status+(r.business?'（业务错误）':'')
       counts.set(k,(counts.get(k)||0)+1)
     }
     if(r.labels.includes('变慢')){
-      const key=r.method+' '+r.origin+'/'+r.route
+      const key=r.method+' '+routeName(r)
       const prev=slow.get(key)
       if(!prev||r.ms-r.reference.ms>prev.ms-prev.reference.ms)slow.set(key,r)
     }

@@ -1,9 +1,29 @@
 {
-  "name":"traceloom-local",
-  "version":"0.6.0",
-  "private":true,
-  "type":"module",
-  "scripts":{"build":"node build.js","test":"node --test test/*.test.js","evaluate":"node eval/score.js && node eval/mixed.js","integration":"node eval/integration.cjs && node eval/projects.js && node eval/partial.js && node eval/clients.js","bench":"node test/bench.js","demo":"node tools/walkthrough.js"},
-  "engines":{"node":">=22"},
-  "license":"MIT"
+  "name": "traceloom",
+  "version": "0.7.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node --test test/*.test.js",
+    "evaluate": "node eval/score.js && node eval/mixed.js",
+    "integration": "node eval/integration.cjs && node eval/projects.js && node eval/partial.js && node eval/clients.js",
+    "bench": "node test/bench.js",
+    "demo": "node tools/walkthrough.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "bin": {
+    "traceloom": "src/cli.js"
+  },
+  "files": [
+    "src/cli.js",
+    "src/core.js",
+    "src/context.js",
+    "src/adapters.js"
+  ],
+  "description": "Compare two HAR captures locally and generate masked incident reports",
+  "repository": "github:Antarctica-1/TraceLoom"
 }

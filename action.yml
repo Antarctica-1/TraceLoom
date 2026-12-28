@@ -1,0 +1,26 @@
+name: TraceLoom HAR comparison
+description: Compare two HAR files and append a masked report to the job summary
+inputs:
+  baseline:
+    description: Healthy HAR path
+    required: true
+  current:
+    description: Incident HAR path
+    required: true
+  gate:
+    description: Fail on errors or slowdowns
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        BASE: ${{ inputs.baseline }}
+        CURRENT: ${{ inputs.current }}
+        GATE: ${{ inputs.gate }}
+      run: |
+        set -eu
+        cmd=report
+        if [[ "$GATE" == true ]]; then cmd=gate; fi
+        [[ "$BASE" == *.[hH][aA][rR] && "$CURRENT" == *.[hH][aA][rR] ]] || exit 2
+        node "$GITHUB_ACTION_PATH/src/cli.js" "$cmd" "$BASE" "$CURRENT" >> "$GITHUB_STEP_SUMMARY"

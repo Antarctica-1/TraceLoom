@@ -1,7 +1,7 @@
 <!doctype html><html lang="zh-CN"><meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TraceLoom 0.6.0 · 网络故障工作台</title><style>:root{
+<title>TraceLoom 0.7.0 · 网络故障工作台</title><style>:root{
  --ink:#202936;--muted:#536375;--rule:#ccd3dc;--soft:#f3f5f8;--blue:#145db4;
  --ui:"Segoe UI Variable Text","Segoe UI","Noto Sans SC","Microsoft YaHei UI",sans-serif;
  --bar:#4285cd;--fail:#c53f37;--warn:#cf8115;--mono:"Cascadia Mono",Consolas,"Noto Sans SC","Microsoft YaHei UI",monospace;
@@ -171,9 +171,19 @@ td:nth-child(5),th:nth-child(5){width:48%}
 #body{max-height:56vh}
 [lang=en] h1{letter-spacing:.01em}
 @media(min-width:1081px){.share p{margin:5px 0}#guide{padding:4px 14px}}
+
+#loading:not(:empty){padding:6px 14px;background:#edf4ff;color:#104d98}
+#findings{overflow-wrap:anywhere}
+th:nth-child(5){container-type:inline-size}
+@container (max-width:440px){
+ #scale span:nth-child(even){visibility:hidden}
+}
+@container (max-width:260px){
+ #scale span:nth-child(3){visibility:hidden}
+}
 </style>
 <header>
-<b class="logo"><svg width="25" height="25" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3"><path d="M1 8h12l7 16h11M1 16h8m14 0h8M1 24h12l7-16h11"/></svg>TraceLoom</b><small>0.6.0</small>
+<b class="logo"><svg width="25" height="25" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3"><path d="M1 8h12l7 16h11M1 16h8m14 0h8M1 24h12l7-16h11"/></svg>TraceLoom</b><small>0.7.0</small>
 <h1>网络故障工作台</h1><span class="badge">本地离线</span><button id="lang">中文</button><button id="help">使用说明</button>
 </header>
 <main>
@@ -190,7 +200,7 @@ td:nth-child(5),th:nth-child(5){width:48%}
 </nav>
 <div class="summary"><button id="mask" aria-pressed="false">脱敏预览</button><div id="source"></div><div class="stats" id="stats"></div></div>
 <input hidden type="file" accept=".har,.json" id="file">
-<div role="alert" id="alert"></div>
+<div id="loading" role="status"></div><div role="alert" id="alert"></div>
 <div id="empty" hidden>将故障 HAR 拖入此处，或点击上方导入。单份最大 32 MiB。</div>
 <section id="board">
 <div id="findings"></div>

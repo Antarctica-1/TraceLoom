@@ -1,9 +1,9 @@
 <!doctype html><html lang="zh-CN"><meta charset="UTF-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>TraceLoom 0.6.0 · 网络故障工作台</title><style>/*css*/</style>
+<title>TraceLoom 0.7.0 · 网络故障工作台</title><style>/*css*/</style>
 <header>
-<b class="logo"><svg width="25" height="25" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3"><path d="M1 8h12l7 16h11M1 16h8m14 0h8M1 24h12l7-16h11"/></svg>TraceLoom</b><small>0.6.0</small>
+<b class="logo"><svg width="25" height="25" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="3"><path d="M1 8h12l7 16h11M1 16h8m14 0h8M1 24h12l7-16h11"/></svg>TraceLoom</b><small>0.7.0</small>
 <h1>网络故障工作台</h1><span class="badge">本地离线</span><button id="lang">中文</button><button id="help">使用说明</button>
 </header>
 <main>
@@ -15,7 +15,7 @@
 </nav>
 <div class="summary"><button id="mask" aria-pressed="false">脱敏预览</button><div id="source"></div><div class="stats" id="stats"></div></div>
 <input hidden type="file" accept=".har,.json" id="file">
-<div role="alert" id="alert"></div>
+<div id="loading" role="status"></div><div role="alert" id="alert"></div>
 <div id="empty" hidden>将故障 HAR 拖入此处，或点击上方导入。单份最大 32 MiB。</div>
 <section id="board">
 <div id="findings"></div>

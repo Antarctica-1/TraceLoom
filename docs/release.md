@@ -2,6 +2,8 @@
 
 ## GitHub
 
+从 0.7.0 起，主分支通过检查后部署 Pages。发布仅由 v 开头的标签触发，标签必须与 package.json、扩展清单一致。仅在主分支检查通过后给同一提交打版本标签，发布文件包含 HTML、扩展 ZIP 和 SHA256SUMS.txt。npm 保留 private 保护，CI 不执行 npm publish。
+
 在独立工作区检出候选提交。核对 package.json、扩展清单和导出文件中的版本，检查 MIT 许可和更新日志。保留已发布版本及摘要。新版本通过测试后再更新公开下载入口。
 
 1. 检查拟提交文件，禁止带上真实 HAR、.env、私有配置和测试依赖目录。运行 node build.js、npm test、npm run evaluate、node tools/preflight.js。

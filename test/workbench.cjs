@@ -11,9 +11,18 @@ const {chromium}=require('node:module').createRequire(require('node:path').resol
  await page.goto(pathToFileURL('TraceLoom.html').href)
  const click=id=>page.click('#'+id)
  assert.match(await page.innerText('#source'),/Sample/)
+ assert.match(await page.innerText('#findings'),/\/v2\/orders/)
+ for(const width of [730,1082,1280]){
+   await page.setViewportSize({width,height:850})
+   assert.ok(await page.evaluate(()=>{
+     const ticks=Array.from(document.querySelectorAll('#scale span')).filter(t=>getComputedStyle(t).visibility==='visible').map(t=>t.getBoundingClientRect())
+     return ticks.length>=2&&ticks.every((t,i)=>!i||t.left>=ticks[i-1].right+3)
+   }))
+ }
  await page.fill('#search','/orders')
  assert.equal(await page.locator('#rows tr').count(),3)
  await click('mask')
+ assert.match(await page.innerText('#findings'),/S003\/R006/)
  assert.equal(await page.inputValue('#search'),'')
  assert.doesNotMatch(await page.innerText('body'),/orders|example\.invalid|private-demo/)
  assert.equal(await page.locator('[data-local]').count(),0)

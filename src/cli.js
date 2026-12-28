@@ -1,3 +1,4 @@
+#!/usr/bin/env node
 import { readFileSync,statSync,writeFileSync } from 'node:fs'
 import { analyze,parse,project,verify,stats,markdown,limit } from './core.js'
 function load(path) {
@@ -14,13 +15,22 @@ try {
     config=load(args[i+1])
     args.splice(i,2)
   }
-  const [cmd,input,out,base,...more]=args
+  if(args.length===1&&args[0]==='--help'){
+    console.log('traceloom report|gate baseline.har current.har [--config project.json]\ntraceloom report|gate current.har output.md [baseline.har]\ntraceloom clean current.har clean.har\ntraceloom verify clean.har')
+    process.exit(0)
+  }
+  const stdout=['gate','report'].includes(args[0])&&args.length===3&&args.slice(1).every(p=>/\.har$/i.test(p))
+  const [cmd,input,out,base,...more]=stdout?[args[0],args[2],'-',args[1]]:args
   if(cmd==='verify' && input && !out) console.log('PASS',verify(load(input)))
   else if(['clean','report','gate'].includes(cmd)&&input&&out&&!more.length){
-    const data=analyze(load(input),base?load(base):null,config)
+    const current=load(input),baseline=base?load(base):null
+    if(stdout&&[current,baseline].some(doc=>doc?.log?.creator?.name==='TraceLoom'))
+      throw Error('Use original HAR files for comparison. Masked IDs are local to a single analysis.')
+    const data=analyze(current,baseline,config)
     const s=stats(data.rows)
-    writeFileSync(out,cmd==='clean'?JSON.stringify(project(data.rows)):markdown(data.rows,data),{flag:'wx'})
-    console.log(JSON.stringify({...s,contextPairs:data.rows.filter(r=>r.match==='上下文一致').length,repeatedGroups:data.groups.length,missing:data.missing.length,review:data.rows.filter(r=>r.match==='待复核').length,
+    if(stdout)console.log(markdown(data.rows,data))
+    else writeFileSync(out,cmd==='clean'?JSON.stringify(project(data.rows)):markdown(data.rows,data),{flag:'wx'})
+    if(!stdout)console.log(JSON.stringify({...s,contextPairs:data.rows.filter(r=>r.match==='上下文一致').length,repeatedGroups:data.groups.length,missing:data.missing.length,review:data.rows.filter(r=>r.match==='待复核').length,
       inferred:data.rows.filter(r=>r.match==='路由推断').length,expansion:data.rows.filter(r=>r.match==='增量推断').length,business:data.rows.filter(r=>r.business).length}))
     if(cmd==='gate' && (s.errors||s.slow)) process.exitCode=1
   } else {

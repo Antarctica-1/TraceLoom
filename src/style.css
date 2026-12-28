@@ -168,3 +168,13 @@ td:nth-child(5),th:nth-child(5){width:48%}
 #body{max-height:56vh}
 [lang=en] h1{letter-spacing:.01em}
 @media(min-width:1081px){.share p{margin:5px 0}#guide{padding:4px 14px}}
+
+#loading:not(:empty){padding:6px 14px;background:#edf4ff;color:#104d98}
+#findings{overflow-wrap:anywhere}
+th:nth-child(5){container-type:inline-size}
+@container (max-width:440px){
+ #scale span:nth-child(even){visibility:hidden}
+}
+@container (max-width:260px){
+ #scale span:nth-child(3){visibility:hidden}
+}

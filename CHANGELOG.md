@@ -1,5 +1,11 @@
 # 版本记录
 
+## 0.7.0
+
+- Keep paths in sync with masking, reduce crowded time ticks and show import stages.
+- Compare two HAR files from stdout, use the composite Action and verify release tags.
+- Add compatibility fixtures and CLI regressions. No npm or store publication.
+
 ## 0.6.0
 
 - Search local paths, mask for screenshots, filter resources and compare aligned durations.

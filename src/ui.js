@@ -36,7 +36,7 @@ function viewMode(){
   $('search').placeholder=document.documentElement.lang==='en'?english(hint):hint
   visible=100
 }
-$('mask').onclick=()=>{masked=!masked;viewMode();render()}
+$('mask').onclick=()=>{masked=!masked;viewMode();refreshSummary();render()}
 $('resource').onchange=()=>{visible=100;render()}
 for(const b of document.querySelectorAll('[data-sort]'))b.onclick=()=>{
   direction=b.dataset.sort!==sortKey?-1:direction===-1?1:direction===1?0:-1
@@ -88,6 +88,7 @@ function popup(title,body,download=false) {
   $('modal').showModal()
 }
 function install(doc,baseline,isDemo,allow=false) {
+  $('loading').textContent=''
   const next=analyze(doc,baseline,{...profile,allowExpansion:allow})
   expansion=allow
   if(raw!==doc)$('extra').checked=false
@@ -119,7 +120,10 @@ function refreshSummary(){
     gql?'GraphQL 可判读正文 '+count(r=>r.known)+' / '+gql+'　业务错误 '+count(r=>r.business):'',
     Object.keys(profile).length?'配置已启用 · OpenAPI 命中 '+count(r=>r.protocol==='OpenAPI'):''
   ].filter(Boolean).join('　｜　')
-  $('findings').textContent=findings(state.rows)
+  $('findings').textContent=findings(state.rows,masked?undefined:r=>{
+    const url=new URL(raw.log.entries[r.index].request.url)
+    return localPath(r)==='—'?r.origin+'/'+r.route:url.host+url.pathname
+  })
   $('guide').textContent=!base?'添加正常日志后可比较状态和耗时。':!state.rows.some(r=>r.evidence)?
     '没有操作或来源线索。可在扩展中录制两次，按相同顺序标记步骤，或用 Playwright 标记操作。':
     '已读取上下文。遇到待复核的请求，请核对两次操作后再确认。'
@@ -260,7 +264,19 @@ async function openFile(file,type) {
   const id=++version
   try {
     ensure(file.size<=limit,'文件超过 32 MiB，请先缩短录制时间。')
-    const doc=parse(await file.text())
+    const large=file.size>=1024*1024
+    const progress=async (zh,englishText)=>{
+      if(!large||id!==version)return
+      $('loading').textContent=en?englishText:zh
+      await new Promise(resolve=>setTimeout(resolve,30))
+    }
+    await progress('正在读取文件…','Reading file…')
+    const input=await file.text()
+    if(id!==version)return
+    await progress('正在解析 JSON…','Parsing JSON…')
+    if(id!==version)return
+    const doc=parse(input)
+    await progress('正在分析请求…','Analyzing requests…')
     if(id!==version)return
     if(type==='config'){
       if(!doc||Array.isArray(doc)||typeof doc!=='object'||!['paths','services','queryKeys'].some(k=>Object.hasOwn(doc,k)))throw Error('请选择 OpenAPI 或 TraceLoom 项目 JSON。')
@@ -271,7 +287,8 @@ async function openFile(file,type) {
     }else if(type==='check')popup('验证通过',verify(doc)+' 条记录符合 TraceLoom 导出结构。仍需人工判断业务敏感性。')
     else if(type==='base')install(raw,doc,false)
     else install(doc,null,false)
-  }catch(e){$('alert').textContent='操作失败，之前的数据保持不变。'+e.message}
+  }catch(e){if(id===version)$('alert').textContent='操作失败，之前的数据保持不变。'+e.message}
+  finally{if(id===version)$('loading').textContent=''}
 }
 $('file').onchange=e=>openFile(e.target.files[0],kind)
 document.ondragover=e=>e.preventDefault()
@@ -316,7 +333,7 @@ $('save').onclick=()=>{
 }
 $('modal').onclose=()=>{$('body').textContent=''}
 $('reset').onclick=()=>{
-  $('mask').disabled=true;$('guide').textContent='';$('extra').checked=false
+  $('loading').textContent='';$('mask').disabled=true;$('guide').textContent='';$('extra').checked=false
   expansion=false
   version++;profile={};caption('config','导入项目配置');raw=base=state=active=selected=null
   $('ordinal').textContent='';$('scale').replaceChildren()
