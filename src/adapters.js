@@ -60,7 +60,7 @@ export function configure(config={}) {
   function inspect(url,req,res) {
     const origin=origins.get(url.origin)??(url.origin==='null'?url.protocol:url.origin)
     let spec=null
-    for(const {host,prefix} of prefixes){
+    if(tree.size)for(const {host,prefix} of prefixes){
       if(host&&host!==url.origin)continue
       if(url.pathname!==prefix&&!url.pathname.startsWith(prefix+'/'))continue
       const hit=lookup(url.pathname.slice(prefix.length)||'/')
@@ -72,7 +72,7 @@ export function configure(config={}) {
       if(typeof text==='string'&&text.length<=1048576)try{return JSON.parse(text)}catch{}
       return null
     }
-    const gql=/\/graphql\/?$/i.test(url.pathname)
+    const gql=req.method!=='OPTIONS'&&/\/graphql\/?$/i.test(url.pathname)
     const payload=gql?json(req.postData?.text):null
     if(gql) {
       const name=payload?.operationName??url.searchParams.get('operationName')
@@ -85,8 +85,18 @@ export function configure(config={}) {
         try{text=atob(text)}catch{text=null}
       }
       const reply=json(text)
-      known=!!reply&&typeof reply==='object'&&('data' in reply||Array.isArray(reply.errors))
-      business=Array.isArray(reply?.errors)&&reply.errors.length>0
+      const valid=x=>!!x&&typeof x==='object'&&('data' in x||Array.isArray(x.errors))
+      const hasErrors=x=>Array.isArray(x?.errors)&&x.errors.length>0
+      if(Array.isArray(reply)||Array.isArray(payload)){
+        // A batch is one HTTP exchange. Never infer operation-level pairs.
+        known=Array.isArray(reply)&&reply.length>0&&reply.every(valid)&&
+          (!payload||(Array.isArray(payload)&&payload.length===reply.length))
+        business=Array.isArray(reply)?reply.some(hasErrors):hasErrors(reply)
+        op=''
+      }else{
+        known=valid(reply)
+        business=hasErrors(reply)
+      }
     }
     // Use a bounded canonical representation only in this analysis. Preserve
     // array order, repeated query keys, and types. Never export raw features.

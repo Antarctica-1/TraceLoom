@@ -1,5 +1,14 @@
 # 版本记录
 
+## 0.8.0
+
+- Compare two captures by drag and drop, inspect changed outcomes and navigate large traces in pages.
+- Use the guided sample, evidence links and masked team tickets. Feedback is optional and stays local.
+- Check four CI budgets and generate JSON or a job summary. Compare original captures only.
+- 双文件拖放、方向互换、分段耗时和分页浏览。区分新增失败、持续失败、已恢复和证据不足。
+- 新增引导演示、团队工单、证据定位和自愿反馈预览。反馈不会自动发送。
+- 自动检查支持四项阈值和结构化摘要。禁止跨文件对比脱敏编号，兼容既有脱敏文件校验。
+
 ## 0.7.0
 
 - Keep paths in sync with masking, reduce crowded time ticks and show import stages.

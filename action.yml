@@ -10,6 +10,18 @@ inputs:
   gate:
     description: Fail on errors or slowdowns
     default: 'false'
+  max-errors:
+    description: Maximum failed requests when gate is enabled
+    default: '0'
+  max-slow:
+    description: Maximum slowdowns when gate is enabled
+    default: '0'
+  max-p95-ms:
+    description: Optional P95 limit in milliseconds
+    default: ''
+  max-missing:
+    description: Optional maximum number of missing calls
+    default: ''
 runs:
   using: composite
   steps:
@@ -18,9 +30,21 @@ runs:
         BASE: ${{ inputs.baseline }}
         CURRENT: ${{ inputs.current }}
         GATE: ${{ inputs.gate }}
+        ERRORS: ${{ inputs.max-errors }}
+        SLOW: ${{ inputs.max-slow }}
+        P95: ${{ inputs.max-p95-ms }}
+        MISSING: ${{ inputs.max-missing }}
       run: |
         set -eu
         cmd=report
-        if [[ "$GATE" == true ]]; then cmd=gate; fi
+        options=()
+        if [[ "$GATE" == true ]]; then
+          cmd=gate
+          options+=(--max-errors "$ERRORS" --max-slow "$SLOW")
+          if [[ -n "$P95" ]]; then options+=(--max-p95-ms "$P95"); fi
+          if [[ -n "$MISSING" ]]; then options+=(--max-missing "$MISSING"); fi
+        elif [[ "$GATE" != false ]]; then
+          exit 2
+        fi
         [[ "$BASE" == *.[hH][aA][rR] && "$CURRENT" == *.[hH][aA][rR] ]] || exit 2
-        node "$GITHUB_ACTION_PATH/src/cli.js" "$cmd" "$BASE" "$CURRENT" >> "$GITHUB_STEP_SUMMARY"
+        node "$GITHUB_ACTION_PATH/src/cli.js" "$cmd" "$BASE" "$CURRENT" --summary "${options[@]}" >> "$GITHUB_STEP_SUMMARY"

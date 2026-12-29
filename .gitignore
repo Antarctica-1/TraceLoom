@@ -6,6 +6,9 @@ node_modules/
 !examples/clean.har
 examples/report.md
 trace.md
+trace-ticket.md
+DO-NOT-SHARE*.json
+traceloom-feedback*.json
 *.log
 
 .env

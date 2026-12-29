@@ -1,5 +1,39 @@
 // Presentation only. Keep matching labels stable in the data model.
 const phrases={
+ '团队工单':'Team ticket','团队排障工单':'Incident ticket','复制工单':'Copy ticket','阅读视图':'Read','优先核查':'Check first','请求明细':'Request details',
+ '阅读视图仅显示前 90 行。切换 Markdown 查看全部内容。':'Preview limited to 90 lines. Open Markdown for the full report.',
+ '未发现明确异常，仍需核对采集范围。':'No clear issue found. Check capture coverage.',
+ '其余异常组':'Other issue groups','证据编号仅适用于本次选择。':'Evidence IDs apply only to this selection.',
+ '未加载基线，无法判定回归。':'No baseline. Regressions cannot be assessed.',
+ '请先核实配对。':'Verify the pairs first.','交接清单':'Handoff checklist',
+ '确认复现步骤和影响范围':'Confirm reproduction steps and impact',
+ '按证据编号核查服务日志':'Check service logs against evidence IDs',
+ '复测并记录修复前后变化':'Retest and record the before and after results',
+ '请单独补充负责人和复测结果，勿粘贴原始日志。':'Add an owner and retest results separately. Never paste raw logs.',
+ '首次体验':'Quick tour','收起':'Dismiss','用合成日志找出本次才出现的故障。':'Find a new failure in a sample capture.',
+ '定位 503':'Find 503','只选并脱敏':'Select and mask','预览工单':'Preview ticket',
+ '等待响应增加了 1030 ms。下一步将只选这条请求并隐藏路径。':'Wait increased by 1030 ms. Next, select only this request and hide paths.',
+ '核对工单中的状态和耗时。预览不会发送数据。':'Check status and duration in the ticket. Preview sends nothing.',
+ '反馈':'Feedback','配对结果变化':'Paired outcomes','转为失败':'New failures','已恢复':'Recovered','持续失败':'Failed in both','结果未明':'Unknown','同路由':'Same route','上一条':'Previous call','下一条':'Next call',
+ '检查预检响应允许的来源、方法和请求头。仅凭 OPTIONS 无法确认跨域故障。':'Check allowed origins, methods and headers. OPTIONS alone does not prove a CORS failure.',
+ '检查部署路径、接口版本和资源是否存在。':'Check the deployed path, API version and resource.',
+ '核对网关超时设置及上游服务在同一时段的响应耗时。':'Compare the gateway timeout with upstream response times.',
+ '未读取到可判读的 GraphQL 正文，无法判断业务是否成功。':'No readable GraphQL reply. Application success is unknown.',
+ '首页':'First','上一页':'Previous','下一页':'Next','末页':'Last',
+ '互换基线与故障':'Swap logs','确认互换':'Swap and reset','互换后将重新分析，重置筛选、选择和人工确认。':'Reanalyze with the roles reversed. Filters, selections and manual confirmations will reset.',
+ '指定故障日志':'Choose the incident','两份文件中哪份是故障日志？另一份将用作正常基线。':'Choose the incident file. The other file will be the healthy baseline.',
+ '对比需要两份原始 HAR。脱敏编号仅在单次分析中有效。':'Use two original HAR files. Masked IDs apply to one analysis only.',
+ '请先导入自己的故障日志，再添加基线。':'Open your own incident capture before adding a baseline.',
+ '请一次拖入一份或两份 HAR。':'Drop one or two HAR files at a time.','请选择有效的基线 HAR。':'Choose a valid baseline HAR.',
+ '变化':'Change','清除筛选':'Clear filters','只选筛选结果':'Only filtered','加选':'Include','排除':'Exclude','撤销选择':'Undo selection','导出还包含筛选外的请求 ':'Also selected outside filters: ',
+ '检查 GraphQL 返回的错误项，HTTP 成功仍可能有业务错误。':'Check the GraphQL errors array even when HTTP succeeded.',
+ '未收到有效状态码。检查取消、断网和浏览器控制台。':'No HTTP status. Check for cancellation, connectivity or console errors.',
+ '检查登录是否过期，以及刷新请求是否成功。':'Check session expiry and whether the refresh request succeeded.',
+ '核对当前账号权限和服务端访问策略。':'Check account permissions and server access policies.',
+ '检查请求频率和服务端建议的重试间隔。':'Check the request rate and server retry interval.',
+ '对照服务端日志，检查同一时段的上游依赖。':'Check server logs and upstream services at the same time.',
+ '先对比各阶段耗时，再复测以排除偶发波动。':'Compare phases and repeat the test to rule out transient delays.',
+
  '脱敏预览':'Mask for sharing',' 条请求，失败 ':' requests, failed ',' 条，变慢 ':' requests, slower ',' 条，P95 ':' requests, P95 ',' 条已完成的 HTTP 请求':' completed HTTP requests',' 条记录符合 TraceLoom 导出结构。仍需人工判断业务敏感性。':' entries conform to the export schema. Check for sensitive patterns before sharing.',
  '操作失败，之前的数据保持不变。':'Import failed. Previous data retained. ','无法解析 JSON，请使用浏览器导出的 HAR 文件。':'Invalid JSON. Use a HAR from your browser.','文件超过 32 MiB，请先缩短录制时间。':'File exceeds 32 MiB. Record a shorter session.','需要包含 1 至 20000 条请求的 HAR。':'Expected a HAR with 1–20,000 entries.','导出结构校验失败':'Export schema check failed','请选择 OpenAPI 或 TraceLoom 项目 JSON。':'Select OpenAPI or TraceLoom project JSON.','结构校验失败，已停止导出。':'Schema mismatch. Export stopped.',
  '没有异常请求':'No anomalies','未找到失败、状态变化或明显变慢的请求，已保留原选择。':'No failures, status changes or slowdowns. Selection unchanged.',
@@ -7,7 +41,7 @@ const phrases={
  '导入故障 HAR':'Open HAR','添加基线':'Add baseline','移除基线':'Remove baseline','导入项目配置':'Project settings','移除项目配置':'Remove settings',
  '会话失效与重试':'Session retries','请求乱序':'Reordered calls','步骤增加':'Extra step','GraphQL 200 暗错':'GraphQL 200 error',
  '本机路径 · 切换脱敏预览':'Local paths · Mask for sharing','已脱敏 · 返回本机':'Masked · Show local paths','服务 / 路由':'Service / Route','本机路径':'Local path',
- '合成演示数据':'Sample data','本地故障日志':'Local log','已对齐基线':'Baseline','未加载基线':'No baseline','可拖入 HAR 替换':'Drop HAR to replace',
+ '合成演示数据':'Sample data','本地故障日志':'Local log','已对齐基线':'Baseline','未加载基线':'No baseline','可拖入一份或两份 HAR':'Drop one or two HARs','更多异常':'More issues',
  '总请求':'Requests','失败请求':'Failed','较基线变慢':'Slower','耗时变化':'Delta','耗时增加':'slower by','耗时':'Time','返回':'returned',
  '，可比分段中增幅最大的是':', largest increase in ','等待响应':'Wait','接收':'Receive','发送':'Send','排队':'Queue','连接':'Connect',
  '重复请求组':'Repeated calls','对比次数、失败数和中位耗时':'Counts, errors and median time','次数':'Count','仅在基线中出现的请求':'Baseline only',
@@ -57,6 +91,7 @@ function localize(root){
 }
 function language(){
   document.documentElement.lang=en?'en':'zh-CN'
+  $('allFiltered').setAttribute('aria-label',en?'Select all filtered rows':'全选筛选结果')
   $('lang').textContent=en?'中文':'English'
   localize(document.documentElement)
   const hint=masked?'搜索编号、状态或方法':'搜索路径、编号或状态'

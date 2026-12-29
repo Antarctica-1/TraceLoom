@@ -16,14 +16,19 @@ jobs:
           node-version: 22
       - run: node build.js
       - run: npm test
-      - run: npm pack --dry-run --ignore-scripts
+      - run: node tools/check-pack.js
       - uses: ./
         with:
           baseline: examples/baseline.har
           current: examples/incident.har
+          gate: 'true'
+          max-errors: '4'
+          max-slow: '3'
+          max-p95-ms: '1120'
+          max-missing: '0'
       - run: node tools/preflight.js
       - run: npm run evaluate
-      - run: git diff --exit-code -- TraceLoom.html extension examples eval/results.json eval/results.md eval/mixed-result.json eval/context-result.json
+      - run: git diff --exit-code -- TraceLoom.html extension examples eval/results.json eval/results.md eval/mixed-result.json eval/context-result.json eval/expansion.json
   integration:
     runs-on: windows-latest
     steps:
@@ -36,6 +41,8 @@ jobs:
       - run: node eval/extension.cjs
       - run: node test/browser.cjs
       - run: node test/workbench.cjs
+      - run: node eval/developer.cjs
+      - run: node test/performance.cjs
   release:
     needs: [test, integration]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.repository == 'Antarctica-1/TraceLoom'

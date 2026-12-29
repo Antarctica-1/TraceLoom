@@ -6,6 +6,20 @@ Compare two browser network captures locally. See which requests failed, slowed 
 
 ![Search for orders, switch to masked IDs and review the incident report](docs/walkthrough.gif)
 
+## 0.8.0 · Incident workbench
+
+The optional quick tour walks through a synthetic 503, selecting just that request and opening a masked ticket. Use **Team ticket** for a [short handoff](examples/ticket.md) with up to five groups, or the [full brief](examples/diagnosis.md) for all selected rows. Click an evidence ID to locate the request. IDs reflect the current selection in time order and can change after edits. Never share the local path map. The reader shows up to 90 content lines. Review the full Markdown before copying or saving.
+
+Generate a ticket with `node src/cli.js report examples/baseline.har examples/incident.har --ticket`.
+
+Filter paired outcomes to distinguish new failures, persistent failures and recoveries. Missing GraphQL evidence can leave an outcome unknown. Unconfirmed rows are excluded. Press / to search, type 5xx and press Escape to clear filters. Same-route navigation groups by method and route, not by retry or exact parameters.
+
+**Feedback** previews four fixed choices locally. Nothing is submitted automatically. [Trial guide and local summary](docs/feedback.md)
+
+Drop two HAR files together and choose the incident. **Swap logs** resets selections and manual confirmations. Click an issue to inspect a representative request, or search for `#7` to jump to entry 7. Focus a path and use ↑ / ↓. Missing phase times show a dash. Zero is a measured value rounded to 10 ms.
+
+Filters keep your export selection. Use **Only filtered** to restrict it, including rows beyond the first 100. Undo restores the previous selection. Optional phase timings and size bands apply to both Markdown and masked HAR and may reveal usage patterns.
+
 ## Try it in a minute
 
 1. Open the demo with synthetic data. Search for `/orders`. Three calls returned 401.
@@ -35,14 +49,20 @@ With two HAR arguments, report and gate take baseline first and write Markdown t
 
 ## CI
 
+Version 0.8.0 adds [budgets, JSON output and Edge checks](docs/developer-checks.md). The example runs from a checkout of this repository.
+
 Run after checkout and Node.js setup in a trusted job. Reports appear in the job summary, visible to people with access to that run. Use synthetic data for public workflows. Pin a reviewed commit for production.
 
 ```yaml
-- uses: Antarctica-1/TraceLoom@v0.7.0
+- uses: ./
   with:
     baseline: examples/baseline.har
     current: examples/incident.har
-    gate: 'false'
+    gate: 'true'
+    max-errors: '4'
+    max-slow: '3'
+    max-p95-ms: '1120'
+    max-missing: '0'
 ```
 
 [Playwright markers](docs/operations.md) · [Evaluation](docs/coverage.md) · [Limitations](docs/compatibility.md) · [Contribution guide](CONTRIBUTING.md) · [Feedback](https://github.com/Antarctica-1/TraceLoom/issues/2)

@@ -1,6 +1,6 @@
 {
   "name": "traceloom",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -19,6 +19,7 @@
     "traceloom": "src/cli.js"
   },
   "files": [
+    "README.zh-CN.md",
     "src/cli.js",
     "src/core.js",
     "src/context.js",
