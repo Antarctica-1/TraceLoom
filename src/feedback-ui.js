@@ -55,7 +55,6 @@ $('feedback').onclick=()=>{
   form.append(preview,download,copy,link)
   update()
   popup(t('试用反馈','Feedback'),t('仅记录下方选项和版本，不附加日志。保存或复制后可自行分享。公开提交会显示 GitHub 账号，请勿附上真实数据。','Only your choices and build are included. Nothing is sent automatically. Public issues show your GitHub account. Never attach real traffic.'))
-  $('modal').append(form)
-  $('modal').addEventListener('close',()=>form.remove(),{once:true})
+  appendDialogControl(form)
   fields.task.focus()
 }

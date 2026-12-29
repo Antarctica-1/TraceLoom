@@ -60,13 +60,12 @@ $('map').onclick=()=>{
   popup('DO NOT SHARE · 仅限本机','对照表含主机和路径，路径可能包含账号或密钥。禁止发送给 AI 或他人。')
   const ok=document.createElement('button')
   ok.textContent='确认保存私密对照表'
-  $('modal').append(ok)
+  appendDialogControl(ok)
   ok.onclick=()=>{
     const entries=rows.map((r,i)=>({evidence:evidenceId(i),route:r.origin+'/'+r.route,method:r.method,index:r.index+1,path:localPath(r)}))
     saveFile('DO-NOT-SHARE.local.json',JSON.stringify({warning:'DO NOT SHARE',entries},null,2))
     $('modal').close()
   }
-  $('modal').addEventListener('close',()=>ok.remove(),{once:true})
 }
 $('copy').onclick=async()=>{
   const body=checkedBrief()
@@ -89,7 +88,16 @@ let raw,base,state,selected,active,filter,visible,kind,sample,version=0
 const chosen=()=>state.rows.filter(r=>selected.has(r))
 const signal=r=>failed(r)||r.labels.includes('变慢')||r.labels.includes('状态变化')
 const line=(key,value)=>'<div class="line"><span>'+key+'</span><b>'+value+'</b></div>'
+// A queued close event can arrive after another dialog has opened.
+function appendDialogControl(node){
+  node.dataset.transient=''
+  $('modal').append(node)
+}
+function clearDialogControls(){
+  $('modal').querySelectorAll(':scope > [data-transient]').forEach(node=>node.remove())
+}
 function popup(title,body,download=false) {
+  clearDialogControls()
   $('modal').classList.toggle('report',download)
   $('body').hidden=false
   $('reader').hidden=$('reportTools').hidden=true
@@ -352,9 +360,8 @@ function detail() {
       const accept=document.createElement('button')
       accept.className='primary'
       accept.textContent='确认属于同一次操作'
-      $('modal').append(accept)
+      appendDialogControl(accept)
       accept.onclick=()=>{confirmPair(r);$('modal').close();refreshSummary();render()}
-      $('modal').addEventListener('close',()=>accept.remove(),{once:true})
     }
   }
 }
@@ -512,12 +519,11 @@ function chooseRoles(first,second){
       name.dataset.local='true';name.textContent=file.name
       b.append('  ',name)
     }
-    $('modal').append(b)
+    appendDialogControl(b)
     b.onclick=()=>{
       $('modal').close()
       openFile(file,'current',i?first:second)
     }
-    $('modal').addEventListener('close',()=>b.remove(),{once:true})
   }
 }
 document.ondrop=e=>{
@@ -533,13 +539,12 @@ $('swap').onclick=()=>{
   popup('互换基线与故障','互换后将重新分析，重置筛选、选择和人工确认。')
   const confirm=document.createElement('button')
   confirm.className='primary';confirm.textContent='确认互换'
-  $('modal').append(confirm)
+  appendDialogControl(confirm)
   confirm.onclick=()=>{
     $('modal').close()
     version++
     install(base,raw,sample)
   }
-  $('modal').addEventListener('close',()=>confirm.remove(),{once:true})
 }
 $('config').onclick=()=>{
   if(!Object.keys(profile).length)return pick('config')
@@ -638,6 +643,7 @@ $('save').onclick=()=>{
 }
 $('modal').onclose=()=>{
   if($('modal').open)return
+  clearDialogControls()
   $('reader').replaceChildren()
   $('reportScope').textContent=''
   $('body').textContent='';$('body').removeAttribute('data-local')}

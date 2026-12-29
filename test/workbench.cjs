@@ -145,7 +145,19 @@ const {chromium}=require('node:module').createRequire(require('node:path').resol
    document.dispatchEvent(new DragEvent('drop',{dataTransfer}))
  },texts)
  await click('mask')
- await drop([baseline,incident])
+ // Reopen in the same task, before the previous close event can fire.
+ await page.evaluate(texts=>{
+   const modal=document.getElementById('modal')
+   document.getElementById('feedback').click()
+   const closed=new Promise(resolve=>modal.addEventListener('close',()=>resolve(),{once:true}))
+   modal.close()
+   const dataTransfer=new DataTransfer()
+   texts.forEach((text,i)=>dataTransfer.items.add(new File([text],'PRIVATE-'+i+'.har')))
+   document.dispatchEvent(new DragEvent('drop',{dataTransfer}))
+   return closed
+ },[baseline,incident])
+ assert.equal(await page.locator('.roleChoice').count(),2)
+ assert.equal(await page.locator('#modal [data-transient]').count(),2)
  assert.doesNotMatch(await page.innerText('#modal'),/PRIVATE/)
  await page.locator('.roleChoice').last().click()
  await page.waitForFunction(()=>document.querySelector('#rows').children.length===13&&document.querySelector('#extra').checked===false)
